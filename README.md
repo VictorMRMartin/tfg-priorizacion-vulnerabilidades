@@ -25,10 +25,19 @@ Paquetes de `backend/src/main/java/es/uclm/tfg/priorizacion`:
 
 ## Ramas y commits
 
-Git Flow: `main` solo recibe lo cerrado al final de cada sprint (etiqueta `sprint-N`), `develop` integra el
-trabajo del sprint y cada historia se hace en una rama `feature/<id>-<nombre>` (por ejemplo
-`feature/S1-3-catalogo-activos`) que se une a `develop` al terminarla. Cada commit empieza por el identificador
-de la historia o tarea que avanza.
+Una rama por sprint. `main` solo tiene sprints cerrados. Cada sprint se trabaja en su rama `sprint/N`, que
+sale de `main` al empezar el sprint y se une a `main` al terminarlo, con un merge `--no-ff` que marca el cierre y
+la etiqueta `sprint-N`. Cada commit empieza por el identificador de la historia o tarea que avanza (por
+ejemplo `S1-3 Catálogo de hardware`).
+
+Al cerrar un sprint (aquí el 1):
+
+```
+git switch main
+git merge --no-ff sprint/1 -m "Cierre del sprint 1"
+git tag -a sprint-1 -m "Cierre del sprint 1"
+git switch -c sprint/2
+```
 
 ## Base de datos
 
