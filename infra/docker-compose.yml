@@ -1,0 +1,19 @@
+# Local PostgreSQL for development (backlog: Docker environment). Same database, user and password as the
+# defaults in backend/src/main/resources/application.properties.
+# Port 5433 on the host, because a native PostgreSQL may already use 5432. To use this one:
+#   docker compose -f infra/docker-compose.yml up -d
+#   DB_URL=jdbc:postgresql://localhost:5433/priorizacion
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: priorizacion
+      POSTGRES_USER: priorizacion
+      POSTGRES_PASSWORD: priorizacion
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

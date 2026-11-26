@@ -1,0 +1,15 @@
+# Downloads from NVD, EPSS and KEV (raw responses, CSV, JSON): regenerated, never committed
+data/
+
+# Build output
+target/
+node_modules/
+dist/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local secrets (NVD API key, database password)
+.env
