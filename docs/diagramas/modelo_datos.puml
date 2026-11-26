@@ -1,0 +1,115 @@
+@startuml modelo_datos
+' Data model of the backend (JPA entities in scenario/ and vulnerability/, tables in V1__initial_schema.sql)
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor white
+  BorderColor #444444
+}
+hide circle
+hide methods
+
+title Data model
+
+class Scenario {
+  id : Long
+  code : String {unique}
+  name : String
+  sector : String
+  referenceDate : LocalDate <<T>>
+  seed : Long
+  createdAt : Instant
+}
+
+class Asset {
+  id : Long
+  code : String
+  businessFunction : String
+  assetType : String
+  cpe : String
+  version : String
+  versionSource : String
+  exposure : Exposure
+  confidentiality : MageritLevel
+  integrity : MageritLevel
+  availability : MageritLevel
+  criticality : Criticality
+}
+
+class Finding {
+  id : Long
+}
+
+class Cve {
+  id : String <<CVE-2024-38475>>
+  published : Instant
+  lastModified : Instant
+  vulnStatus : String
+  description : String
+  cvssScore : BigDecimal
+  cvssVersion : String
+  cvssVector : String
+  cvssSource : String <<NVD | CNA | CISA-ADP>>
+}
+
+class EpssScore {
+  cveId : String {id}
+  scoreDate : LocalDate {id}
+  epss : BigDecimal
+  percentile : BigDecimal
+  modelVersion : String
+}
+
+class KevEntry {
+  cveId : String {id}
+  dateAdded : LocalDate
+  vendorProject : String
+  product : String
+  vulnerabilityName : String
+  dueDate : LocalDate
+  knownRansomwareUse : String
+}
+
+enum Exposure <<enumeration>> {
+  DMZ
+  LAN
+  ISOLATED
+}
+
+enum MageritLevel <<enumeration>> {
+  VERY_LOW
+  LOW
+  MEDIUM
+  HIGH
+  VERY_HIGH
+}
+
+enum Criticality <<enumeration>> {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+Scenario "1" *-- "0..*" Asset
+Asset "1" *-- "0..*" Finding
+Cve "1" -- "0..*" Finding
+Cve "1" .. "0..*" EpssScore : by cveId\n(no foreign key)
+Cve "1" .. "0..1" KevEntry : by cveId\n(no foreign key)
+
+Asset ..> Exposure
+Asset ..> MageritLevel
+Asset ..> Criticality
+
+note bottom of Finding
+  An asset has each CVE at most once
+  (unique asset + cve)
+end note
+
+note bottom of KevEntry
+  In KEV at T: dateAdded <= T
+  Added after T: ground truth
+end note
+@enduml

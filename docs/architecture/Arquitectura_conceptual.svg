@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#44546A"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="790" fill="#FFFFFF"/>
+
+  <!-- Título -->
+  <text x="30" y="40" font-size="22" font-weight="bold" fill="#1F3864">Arquitectura conceptual del sistema de priorización de vulnerabilidades</text>
+  <text x="30" y="64" font-size="14" fill="#595959">Borrador del sprint 0 · las fuentes y el inventario se cruzan en hallazgos que cada estrategia ordena</text>
+
+  <!-- Fuentes externas -->
+  <rect x="30" y="90" width="250" height="560" rx="10" fill="#F2F2F2" stroke="#A6A6A6"/>
+  <text x="155" y="118" font-size="16" font-weight="bold" fill="#262626" text-anchor="middle">Fuentes de datos</text>
+
+  <rect x="50" y="135" width="210" height="80" rx="8" fill="#FFFFFF" stroke="#7F7F7F"/>
+  <text x="155" y="162" font-size="15" font-weight="bold" text-anchor="middle">NVD (NIST)</text>
+  <text x="155" y="182" font-size="12" text-anchor="middle">Ficheros JSON 2.0 y API CVE 2.0</text>
+  <text x="155" y="199" font-size="12" text-anchor="middle">CVSS, CWE, puntos SSVC de CISA</text>
+
+  <rect x="50" y="230" width="210" height="80" rx="8" fill="#FFFFFF" stroke="#7F7F7F"/>
+  <text x="155" y="257" font-size="15" font-weight="bold" text-anchor="middle">EPSS (FIRST)</text>
+  <text x="155" y="277" font-size="12" text-anchor="middle">CSV diario (también de días pasados)</text>
+  <text x="155" y="294" font-size="12" text-anchor="middle">Probabilidad y percentil</text>
+
+  <rect x="50" y="325" width="210" height="80" rx="8" fill="#FFFFFF" stroke="#7F7F7F"/>
+  <text x="155" y="352" font-size="15" font-weight="bold" text-anchor="middle">KEV (CISA)</text>
+  <text x="155" y="372" font-size="12" text-anchor="middle">Catálogo en JSON</text>
+  <text x="155" y="389" font-size="12" text-anchor="middle">Explotación confirmada</text>
+
+  <rect x="50" y="440" width="210" height="190" rx="8" fill="#FFFFFF" stroke="#7F7F7F" stroke-dasharray="6 4"/>
+  <text x="155" y="467" font-size="15" font-weight="bold" text-anchor="middle">Datos de la organización</text>
+  <text x="155" y="492" font-size="12" text-anchor="middle">Inventario de activos (CSV)</text>
+  <text x="155" y="512" font-size="12" text-anchor="middle">Asociación activo–CVE (CSV)</text>
+  <text x="155" y="552" font-size="12" text-anchor="middle" fill="#595959">Escenarios de evaluación:</text>
+  <text x="155" y="570" font-size="12" text-anchor="middle" fill="#595959">generados con catálogo,</text>
+  <text x="155" y="588" font-size="12" text-anchor="middle" fill="#595959">plantilla del sector y semilla;</text>
+  <text x="155" y="606" font-size="12" text-anchor="middle" fill="#595959">CVEs consultadas por CPE</text>
+
+  <!-- Contenedor Docker Compose -->
+  <rect x="320" y="90" width="850" height="650" rx="12" fill="none" stroke="#2E75B6" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="1155" y="114" font-size="14" font-weight="bold" fill="#2E75B6" text-anchor="end">Docker Compose</text>
+
+  <!-- Backend -->
+  <rect x="345" y="130" width="520" height="430" rx="10" fill="#EAF1FB" stroke="#2E75B6" stroke-width="1.5"/>
+  <text x="605" y="158" font-size="17" font-weight="bold" fill="#1F3864" text-anchor="middle">Backend · Java con Spring Boot</text>
+
+  <rect x="365" y="175" width="230" height="110" rx="8" fill="#FFFFFF" stroke="#2E75B6"/>
+  <text x="480" y="202" font-size="14" font-weight="bold" text-anchor="middle">Importación</text>
+  <text x="480" y="223" font-size="12" text-anchor="middle">Carga inicial y diaria programada</text>
+  <text x="480" y="241" font-size="12" text-anchor="middle">Guarda los ficheros tal cual</text>
+  <text x="480" y="259" font-size="12" text-anchor="middle">Reanudable e idempotente</text>
+
+  <rect x="615" y="175" width="230" height="110" rx="8" fill="#FFFFFF" stroke="#2E75B6"/>
+  <text x="730" y="202" font-size="14" font-weight="bold" text-anchor="middle">Activos y hallazgos</text>
+  <text x="730" y="223" font-size="12" text-anchor="middle">Inventario, criticidad, exposición</text>
+  <text x="730" y="241" font-size="12" text-anchor="middle">Importación de CSV</text>
+  <text x="730" y="259" font-size="12" text-anchor="middle">Escenarios de evaluación</text>
+
+  <rect x="365" y="305" width="230" height="120" rx="8" fill="#DCE6F1" stroke="#1F3864" stroke-width="2"/>
+  <text x="480" y="332" font-size="14" font-weight="bold" text-anchor="middle">Motor de priorización</text>
+  <text x="480" y="354" font-size="12" text-anchor="middle">S1 · CVSS</text>
+  <text x="480" y="371" font-size="12" text-anchor="middle">S2 · CVSS y EPSS (y S2u)</text>
+  <text x="480" y="388" font-size="12" text-anchor="middle">S3 · Riesgo en contexto</text>
+  <text x="480" y="405" font-size="12" text-anchor="middle">S4 · SSVC (opcional) · fecha T</text>
+
+  <rect x="615" y="305" width="230" height="120" rx="8" fill="#FFFFFF" stroke="#2E75B6"/>
+  <text x="730" y="370" font-size="14" font-weight="bold" text-anchor="middle">Evaluación</text>
+
+  <rect x="365" y="445" width="480" height="95" rx="8" fill="#FFFFFF" stroke="#2E75B6"/>
+  <text x="605" y="472" font-size="14" font-weight="bold" text-anchor="middle">API REST (OpenAPI)</text>
+  <text x="605" y="494" font-size="12" text-anchor="middle">Consulta de hallazgos y rankings, comparación de estrategias,</text>
+  <text x="605" y="512" font-size="12" text-anchor="middle">gestión de activos, lanzamiento de importaciones, métricas y exportación CSV</text>
+
+  <!-- Frontend -->
+  <rect x="900" y="130" width="245" height="200" rx="10" fill="#E5F4E4" stroke="#548235" stroke-width="1.5"/>
+  <text x="1022" y="158" font-size="17" font-weight="bold" fill="#375623" text-anchor="middle">Frontend · Angular</text>
+  <text x="1022" y="188" font-size="12" text-anchor="middle">Hallazgos con filtros</text>
+  <text x="1022" y="208" font-size="12" text-anchor="middle">Detalle de cada CVE</text>
+  <text x="1022" y="228" font-size="12" text-anchor="middle">Rankings lado a lado</text>
+  <text x="1022" y="248" font-size="12" text-anchor="middle">Gestión de activos</text>
+  <text x="1022" y="268" font-size="12" text-anchor="middle">Gráficas de la evaluación</text>
+  <text x="1022" y="288" font-size="12" text-anchor="middle">Estado de las importaciones</text>
+  <text x="1022" y="314" font-size="11" text-anchor="middle" fill="#595959">Aviso de uso de datos de NVD</text>
+
+  <!-- Usuarios -->
+  <circle cx="1022" cy="390" r="14" fill="#FFFFFF" stroke="#595959" stroke-width="1.5"/>
+  <path d="M1000 432 Q1022 398 1044 432" fill="#FFFFFF" stroke="#595959" stroke-width="1.5"/>
+  <text x="1022" y="455" font-size="13" font-weight="bold" text-anchor="middle">Usuarios</text>
+  <text x="1022" y="474" font-size="12" text-anchor="middle">Analista y responsable</text>
+  <text x="1022" y="491" font-size="12" text-anchor="middle">de seguridad, administrador,</text>
+  <text x="1022" y="508" font-size="12" text-anchor="middle">investigador</text>
+
+  <!-- Base de datos -->
+  <path d="M400 600 v90 a205 22 0 0 0 410 0 v-90" fill="#FFF2CC" stroke="#BF9000" stroke-width="1.5"/>
+  <ellipse cx="605" cy="600" rx="205" ry="22" fill="#FFF2CC" stroke="#BF9000" stroke-width="1.5"/>
+  <text x="605" y="650" font-size="15" font-weight="bold" text-anchor="middle">PostgreSQL</text>
+  <text x="605" y="672" font-size="12" text-anchor="middle">Vulnerabilidades y puntuaciones con fecha y origen</text>
+  <text x="605" y="690" font-size="12" text-anchor="middle">Activos, hallazgos, escenarios y parámetros</text>
+
+  <rect x="900" y="600" width="245" height="100" rx="8" fill="#FFFFFF" stroke="#BF9000" stroke-dasharray="6 4"/>
+  <text x="1022" y="628" font-size="14" font-weight="bold" text-anchor="middle">Ficheros descargados</text>
+  <text x="1022" y="650" font-size="12" text-anchor="middle">Copias tal cual, con su fecha,</text>
+  <text x="1022" y="668" font-size="12" text-anchor="middle">para reprocesar y reproducir</text>
+  <text x="1022" y="686" font-size="12" text-anchor="middle">la evaluación</text>
+
+  <!-- Flechas -->
+  <g stroke="#44546A" stroke-width="1.6" fill="none" marker-end="url(#a)">
+    <path d="M260 175 H300 V230 H363"/>
+    <path d="M260 270 H300 V230"/>
+    <path d="M260 365 H300 V230"/>
+    <path d="M260 535 H315 V265 H363" stroke-dasharray="5 4"/>
+    <path d="M480 285 V303"/>
+    <path d="M730 285 V303"/>
+    <path d="M595 365 H613"/>
+    <path d="M605 540 V576"/>
+    <path d="M867 495 H880 V230 H898"/>
+    <path d="M1022 372 V332"/>
+    <path d="M865 540 H885 V650 H898" stroke-dasharray="5 4"/>
+  </g>
+  <text x="30" y="772" font-size="12" fill="#595959">Flechas continuas: flujo de datos. Discontinuas: datos de la organización y copias de los ficheros descargados.</text>
+</svg>

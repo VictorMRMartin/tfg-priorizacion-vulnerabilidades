@@ -1,0 +1,51 @@
+@startuml arquitectura
+' Architecture: components and how they talk (state after sprint 0)
+!pragma layout smetana
+skinparam shadowing false
+skinparam componentStyle uml2
+skinparam defaultTextAlignment center
+
+title Architecture
+
+actor "Security analyst" as Analyst
+
+node "Browser" {
+  [Frontend\n(Angular 22)] as Frontend
+}
+
+node "Backend (Spring Boot 4.2, Java 25)" {
+  [web\nSourcesController\nSourcesQuery] as Web
+  [cli\nCommandRunner] as Cli
+  [evaluation\nSourcesPoc\nSourcesPocStore] as Evaluation
+  [sources\nNvdClient, CvssSelector\nEpssReader, KevReader] as Sources
+  [scenario + vulnerability\nentities and repositories\n(JPA / Hibernate)] as Domain
+}
+
+database "PostgreSQL 17\n(schema by Flyway)" as DB
+
+folder "Files" {
+  [scenarios/\nescenario.json] as Scenarios
+  [data/\nraw/nvd, epss, kev, out] as Data
+}
+
+cloud "External sources" {
+  [NVD CVE API 2.0] as NVD
+  [EPSS daily CSV] as EPSS
+  [CISA KEV catalog] as KEV
+}
+
+Analyst --> Frontend : uses
+Analyst --> Cli : poc escenario.json
+Frontend --> Web : REST / JSON\nGET /api/assets, /api/findings
+Web --> Domain
+Cli --> Evaluation
+Evaluation --> Sources
+Evaluation --> Domain
+Evaluation --> Scenarios : reads
+Evaluation --> Data : writes CSV
+Sources --> Data : saves downloads
+Sources --> NVD : HTTPS (JSON)
+Sources --> EPSS : HTTPS (csv.gz)
+Sources --> KEV : HTTPS (JSON)
+Domain --> DB : JDBC
+@enduml

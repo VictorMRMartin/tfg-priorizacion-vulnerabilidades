@@ -1,0 +1,76 @@
+@startuml secuencia_poc
+' Sequence of the source proof of concept: `poc escenario.json` (evaluation/SourcesPoc)
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+autonumber
+
+title Source proof of concept: poc escenario.json
+
+actor Analyst
+participant CommandRunner
+participant SourcesPoc
+participant NvdClient
+participant NvdCveMapper
+participant EpssReader
+participant KevReader
+participant FileDownloader
+participant SourcesPocStore
+database PostgreSQL
+box "External sources" #F4F4F4
+  participant "NVD API" as NVD
+  participant "EPSS" as EPSS
+  participant "CISA KEV" as KEV
+end box
+
+Analyst -> CommandRunner : poc escenario.json
+CommandRunner -> SourcesPoc : run(escenario.json)
+SourcesPoc -> SourcesPoc : read scenario\n(T, assets with their CPE)
+
+loop for each asset
+  SourcesPoc -> NvdClient : findVulnerableCves(cpe)
+  loop while startIndex < totalResults
+    NvdClient -> NvdClient : waitForTurn()\n(6 s since last request)
+    NvdClient -> NVD : GET /cves/2.0?cpeName&isVulnerable&startIndex
+    NVD --> NvdClient : JSON page
+    NvdClient -> NvdClient : save page in data/raw/nvd
+  end
+  NvdClient --> SourcesPoc : CVEs
+  loop for each CVE
+    SourcesPoc -> NvdCveMapper : toCve(json)
+    NvdCveMapper -> NvdCveMapper : CvssSelector.select\n(NVD > CNA > CISA-ADP)
+    NvdCveMapper --> SourcesPoc : Cve
+    opt published before T
+      SourcesPoc -> SourcesPoc : keep CVE and finding
+    end
+  end
+end
+
+SourcesPoc -> EpssReader : download(T)
+EpssReader -> FileDownloader : download(url, data/epss)
+opt file not in data/epss yet
+  FileDownloader -> EPSS : GET epss_scores-T.csv.gz
+  EPSS --> FileDownloader : CSV (gzip)
+end
+SourcesPoc -> EpssReader : read(file, our CVEs)
+EpssReader --> SourcesPoc : EPSS scores of day T
+
+SourcesPoc -> KevReader : download()
+KevReader -> FileDownloader : download(url, data/kev)
+opt not downloaded today yet
+  FileDownloader -> KEV : GET known_exploited_vulnerabilities.json
+  KEV --> FileDownloader : catalog (JSON)
+end
+SourcesPoc -> KevReader : read(file)
+KevReader --> SourcesPoc : KEV entries
+
+SourcesPoc -> SourcesPocStore : save(scenario, CVEs, findings, KEV, EPSS)
+activate SourcesPocStore
+note right of SourcesPocStore : one transaction
+SourcesPocStore -> PostgreSQL : delete previous scenario with the same code
+SourcesPocStore -> PostgreSQL : save CVEs, scenario + assets,\nfindings, KEV, EPSS
+deactivate SourcesPocStore
+
+SourcesPoc -> SourcesPoc : write data/out/<scenario>.csv
+SourcesPoc --> Analyst : summary (CVSS source, EPSS,\nKEV at T / after T, top 5)
+@enduml
