@@ -1,0 +1,22 @@
+{
+  "description": "Plantilla del sector pyme con tienda online. Funciones del catálogo, exposición y valoración MAGERIT (MB, B, M, A, MA) de confidencialidad, integridad y disponibilidad. patchDelayMonths = retraso de parcheo supuesto, pendiente de acordar con el tutor (D2).",
+  "code": "pyme",
+  "name": "Pyme con tienda online",
+  "sector": "pyme",
+  "referenceDate": "2026-05-01",
+  "seed": 42,
+  "patchDelayMonths": 12,
+  "functions": [
+    { "function": "tienda-online",  "exposure": "DMZ", "c": "A", "i": "A", "d": "MA" },
+    { "function": "servidor-web",   "exposure": "DMZ", "c": "M", "i": "A", "d": "A" },
+    { "function": "lenguaje-web",   "exposure": "DMZ", "c": "M", "i": "A", "d": "A" },
+    { "function": "base-datos",     "exposure": "LAN", "c": "A", "i": "A", "d": "A" },
+    { "function": "correo",         "exposure": "DMZ", "c": "A", "i": "M", "d": "M" },
+    { "function": "webmail",        "exposure": "DMZ", "c": "A", "i": "M", "d": "M" },
+    { "function": "acceso-remoto",  "exposure": "DMZ", "c": "A", "i": "A", "d": "M" },
+    { "function": "vpn",            "exposure": "DMZ", "c": "A", "i": "A", "d": "A" },
+    { "function": "ficheros",       "exposure": "LAN", "c": "A", "i": "M", "d": "M" },
+    { "function": "cortafuegos",    "exposure": "DMZ", "c": "M", "i": "A", "d": "MA" },
+    { "function": "monitorizacion", "exposure": "LAN", "c": "B", "i": "M", "d": "M" }
+  ]
+}

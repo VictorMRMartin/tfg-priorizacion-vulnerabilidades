@@ -1,0 +1,101 @@
+{
+  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: tipo de activo y productos candidatos, todos de código abierto con etiquetas de versión públicas en Git. Los productos propietarios (Windows, FortiGate, NAS) quedan fuera de esta primera versión porque sus fechas de versión irían en un fichero escrito a mano. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV.",
+  "functions": [
+    {
+      "id": "tienda-online",
+      "name": "Tienda online (CMS)",
+      "assetType": "aplicacion",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:wordpress:wordpress", "repo": "https://github.com/WordPress/WordPress", "tagPattern": "^(?<v>\\d+\\.\\d+(\\.\\d+)?)$" },
+        { "cpe": "cpe:2.3:a:prestashop:prestashop", "repo": "https://github.com/PrestaShop/PrestaShop", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+(\\.\\d+)?)$" }
+      ]
+    },
+    {
+      "id": "servidor-web",
+      "name": "Servidor web",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:apache:http_server", "repo": "https://github.com/apache/httpd", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:f5:nginx", "repo": "https://github.com/nginx/nginx", "tagPattern": "^release-(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "lenguaje-web",
+      "name": "Intérprete del lenguaje de la web",
+      "assetType": "aplicacion",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:php:php", "repo": "https://github.com/php/php-src", "tagPattern": "^php-(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "base-datos",
+      "name": "Base de datos",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:oracle:mysql", "repo": "https://github.com/mysql/mysql-server", "tagPattern": "^mysql-(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:mariadb:mariadb", "repo": "https://github.com/MariaDB/server", "tagPattern": "^mariadb-(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:postgresql:postgresql", "repo": "https://github.com/postgres/postgres", "tagPattern": "^REL_?(?<v>\\d+(_\\d+)+)$" }
+      ]
+    },
+    {
+      "id": "correo",
+      "name": "Servidor de correo",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:postfix:postfix", "repo": "https://github.com/vdukhovni/postfix", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:exim:exim", "repo": "https://github.com/Exim/exim", "tagPattern": "^exim-(?<v>4[._]\\d+([._]\\d+)?)$" }
+      ]
+    },
+    {
+      "id": "webmail",
+      "name": "Correo web",
+      "assetType": "aplicacion",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:roundcube:webmail", "repo": "https://github.com/roundcube/roundcubemail", "tagPattern": "^v?(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "acceso-remoto",
+      "name": "Acceso remoto de administración (SSH)",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:openbsd:openssh", "repo": "https://github.com/openssh/openssh-portable", "tagPattern": "^V_(?<v>\\d+_\\d+)_(?<u>P\\d+)$" }
+      ]
+    },
+    {
+      "id": "vpn",
+      "name": "VPN para el teletrabajo",
+      "assetType": "equipo-red",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:openvpn:openvpn", "repo": "https://github.com/OpenVPN/openvpn", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:strongswan:strongswan", "repo": "https://github.com/strongswan/strongswan", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "ficheros",
+      "name": "Ficheros compartidos",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:samba:samba", "repo": "https://github.com/samba-team/samba", "tagPattern": "^samba-(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:nextcloud:nextcloud_server", "repo": "https://github.com/nextcloud/server", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "cortafuegos",
+      "name": "Cortafuegos perimetral",
+      "assetType": "equipo-red",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:opnsense:opnsense", "repo": "https://github.com/opnsense/core", "tagPattern": "^(?<v>\\d+\\.\\d+(\\.\\d+)?)$" }
+      ]
+    },
+    {
+      "id": "monitorizacion",
+      "name": "Monitorización de la red",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:zabbix:zabbix", "repo": "https://github.com/zabbix/zabbix", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:nagios:nagios", "repo": "https://github.com/NagiosEnterprises/nagioscore", "tagPattern": "^nagios-(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "code": "prueba",
+  "name": "Escenario de prueba",
+  "sector": "pyme",
+  "referenceDate": "2026-05-01",
+  "seed": 42,
+  "assets": [
+    {
+      "code": "A01",
+      "businessFunction": "servidor-web",
+      "assetType": "servidor",
+      "cpe": "cpe:2.3:a:apache:http_server:2.4.58:*:*:*:*:*:*:*",
+      "version": "2.4.58",
+      "versionSource": "manual",
+      "exposure": "DMZ",
+      "confidentiality": "MEDIUM",
+      "integrity": "HIGH",
+      "availability": "HIGH",
+      "criticality": "HIGH"
+    },
+    {
+      "code": "A02",
+      "businessFunction": "acceso-remoto",
+      "assetType": "servidor",
+      "cpe": "cpe:2.3:a:openbsd:openssh:9.6:-:*:*:*:*:*:*",
+      "version": "9.6",
+      "versionSource": "manual",
+      "exposure": "DMZ",
+      "confidentiality": "HIGH",
+      "integrity": "HIGH",
+      "availability": "MEDIUM",
+      "criticality": "HIGH"
+    }
+  ]
+}
