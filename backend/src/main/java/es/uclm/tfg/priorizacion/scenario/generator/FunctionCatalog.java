@@ -1,0 +1,37 @@
+package es.uclm.tfg.priorizacion.scenario.generator;
+
+import java.util.List;
+
+/**
+ * scenarios/catalogo-funciones.json, written by hand: for each business function, its asset type and the
+ * candidate products, fixed before looking at any CVE, EPSS or KEV data.
+ */
+public record FunctionCatalog(String description, List<Function> functions) {
+
+	public Function function(String id) {
+		return functions.stream()
+				.filter(f -> f.id().equals(id))
+				.findFirst()
+				.orElseThrow(() -> new IllegalArgumentException("Function '" + id + "' is not in the catalogue"));
+	}
+
+	public record Function(String id, String name, String assetType, List<Candidate> candidates) {
+	}
+
+	/**
+	 * A candidate product.
+	 * @param cpe        CPE prefix without version, e.g. cpe:2.3:a:apache:http_server
+	 * @param repo       the project's Git repository, where the release tags and their dates come from
+	 * @param tagPattern regular expression of a release tag: group "v" is the version ('_' becomes '.'),
+	 *                   optional group "u" the update (OpenSSH's P1 becomes p1)
+	 */
+	public record Candidate(String cpe, String repo, String tagPattern) {
+
+		/** vendor_product, used to name the version file and the Git cache. */
+		public String key() {
+			String[] parts = cpe.split(":");
+			return parts[3] + "_" + parts[4];
+		}
+	}
+
+}
