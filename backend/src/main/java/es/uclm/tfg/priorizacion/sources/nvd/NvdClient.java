@@ -40,14 +40,17 @@ public class NvdClient {
 		this.restClient = RestClient.builder()
 				.baseUrl(properties.nvd().baseUrl())
 				.build();
+		// Says whether the key was picked up, never the key itself.
+		log.info("NVD API key {}: {} s between requests",
+				properties.nvd().hasApiKey() ? "set" : "not set", properties.nvd().requestDelay().toMillis() / 1000.0);
 	}
 
 	/**
 	 * CVEs that NVD marks as affecting this exact CPE.
 	 * <ul>
 	 * <li>GET {baseUrl}/cves/2.0?cpeName={cpe}&isVulnerable&resultsPerPage=2000&startIndex={n}</li>
-	 * <li>Page until startIndex >= totalResults; wait properties.nvd().delay() between requests.</li>
-	 * <li>Send the apiKey header only if properties.nvd().apiKey() is not blank.</li>
+	 * <li>Page until startIndex >= totalResults; wait properties.nvd().requestDelay() between requests.</li>
+	 * <li>Send the apiKey header only if an API key is set.</li>
 	 * <li>Save every raw page under {dataDir}/raw/nvd/ so the run can be repeated offline.</li>
 	 * </ul>
 	 * @return the "cve" node of every item in "vulnerabilities"
@@ -76,12 +79,12 @@ public class NvdClient {
 	 */
 	public List<String> findCpeNames(String matchString) {
 		waitForTurn();
-		String apiKey = properties.nvd().apiKey();
+		AppProperties.Nvd nvd = properties.nvd();
 		String body = restClient.get()
 				.uri(uri -> uri.path("/cpes/2.0").queryParam("cpeMatchString", matchString).build())
 				.headers(headers -> {
-					if (apiKey != null && !apiKey.isBlank()) {
-						headers.set("apiKey", apiKey);
+					if (nvd.hasApiKey()) {
+						headers.set("apiKey", nvd.apiKey());
 					}
 				})
 				.retrieve()
@@ -99,14 +102,15 @@ public class NvdClient {
 	}
 
 	/**
-	 * NVD allows 5 requests per 30 s without an API key (50 with one) and asks clients to pause
-	 * between requests. Before every request (next page or next asset) we wait until app.nvd.delay
-	 * has passed since the previous one; the first request goes straight away.
+	 * NVD allows 5 requests per rolling 30 s without an API key and 50 with one, and asks clients to sleep
+	 * several seconds between requests either way. Before every request (next page or next asset) we wait
+	 * until requestDelay() has passed since the previous one: app.nvd.delay (6 s) without a key,
+	 * app.nvd.delay-with-key (2 s) with one. The first request goes straight away.
 	 */
 	private void waitForTurn() {
 		if (lastRequest != null) {
 			Duration sinceLast = Duration.between(lastRequest, Instant.now());
-			Duration remaining = properties.nvd().delay().minus(sinceLast);
+			Duration remaining = properties.nvd().requestDelay().minus(sinceLast);
 			if (remaining.isPositive()) {
 				sleep(remaining);
 			}
@@ -125,7 +129,7 @@ public class NvdClient {
 
 	/** One page of the CVE API for this CPE, as the raw JSON text NVD sends back. */
 	private String fetchPage(String cpeName, int startIndex) {
-		String apiKey = properties.nvd().apiKey();
+		AppProperties.Nvd nvd = properties.nvd();
 		return restClient.get()
 				.uri(uri -> uri.path("/cves/2.0")
 						.queryParam("cpeName", cpeName)
@@ -134,8 +138,8 @@ public class NvdClient {
 						.queryParam("startIndex", startIndex)
 						.build())
 				.headers(headers -> {
-					if (apiKey != null && !apiKey.isBlank()) {
-						headers.set("apiKey", apiKey);
+					if (nvd.hasApiKey()) {
+						headers.set("apiKey", nvd.apiKey());
 					}
 				})
 				.retrieve()

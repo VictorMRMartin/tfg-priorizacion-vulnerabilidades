@@ -71,7 +71,9 @@ la fecha de referencia de la plantilla. Con otra T, el código del escenario lle
 
 Sin argumentos arranca como servidor web en el puerto **8081** (el 8080 lo ocupa un servicio de Windows en el
 PC de desarrollo; se cambia con `PORT`), con una API de solo lectura: `GET /api/assets` y `GET /api/findings`.
-Clave de NVD opcional: variable `NVD_API_KEY` (sin clave funciona igual, con 6 s entre peticiones).
+Clave de NVD opcional: variable `NVD_API_KEY` (sin clave funciona igual, con 6 s entre peticiones; con clave,
+2 s). No se sube al repositorio: se crea con `setx NVD_API_KEY "<clave>"` y se abre una terminal nueva. Al
+arrancar, el log dice si la ha encontrado.
 
 `poc` deja en `data/`:
 

@@ -22,7 +22,21 @@ public record AppProperties(String dataDir, String scenariosDir, Nvd nvd, Epss e
 		return Path.of(scenariosDir);
 	}
 
-	public record Nvd(String baseUrl, String apiKey, Duration delay) {
+	/**
+	 * NVD API settings. delay is the pause between requests without an API key, delayWithKey the pause with one;
+	 * application.properties explains both values.
+	 */
+	public record Nvd(String baseUrl, String apiKey, Duration delay, Duration delayWithKey) {
+
+		/** True when an API key is set (NVD_API_KEY environment variable). */
+		public boolean hasApiKey() {
+			return apiKey != null && !apiKey.isBlank();
+		}
+
+		/** The pause to keep between two requests: shorter with an API key, as NVD allows more requests. */
+		public Duration requestDelay() {
+			return hasApiKey() ? delayWithKey : delay;
+		}
 	}
 
 	/** Daily files are {baseUrl}/epss_scores-YYYY-MM-DD.csv.gz */
