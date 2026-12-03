@@ -1,5 +1,7 @@
 # Priorización de vulnerabilidades
 
+[![CI](https://github.com/VictorMRMartin/tfg-priorizacion-vulnerabilidades/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VictorMRMartin/tfg-priorizacion-vulnerabilidades/actions/workflows/ci.yml)
+
 TFG (ESI-UCLM): importa NVD, EPSS y CISA KEV, relaciona las CVE con los activos de un escenario y compara
 estrategias de priorización (S1–S4).
 
