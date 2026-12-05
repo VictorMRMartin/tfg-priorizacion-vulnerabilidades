@@ -82,7 +82,8 @@ public class ScenarioGenerator {
 		boolean otherT = !t.equals(template.referenceDate());
 		String code = otherT ? template.code() + "-" + t.getYear() : template.code();
 		String name = otherT ? template.name() + " (T = " + SPANISH_DATE.format(t) + ")" : template.name();
-		ScenarioFile scenario = new ScenarioFile(code, name, template.sector(), t, usedSeed, assets);
+		ScenarioFile scenario = new ScenarioFile(code, name, template.sector(), t, usedSeed, List.of(), List.of(),
+				assets);
 		write(scenario, output);
 		return scenario;
 	}

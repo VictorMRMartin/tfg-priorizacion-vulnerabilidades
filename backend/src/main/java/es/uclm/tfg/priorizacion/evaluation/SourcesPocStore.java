@@ -10,7 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import es.uclm.tfg.priorizacion.scenario.Asset;
+import es.uclm.tfg.priorizacion.scenario.BusinessService;
+import es.uclm.tfg.priorizacion.scenario.Component;
 import es.uclm.tfg.priorizacion.scenario.Scenario;
 import es.uclm.tfg.priorizacion.scenario.ScenarioFile;
 import es.uclm.tfg.priorizacion.scenario.ScenarioRepository;
@@ -25,7 +26,7 @@ import es.uclm.tfg.priorizacion.vulnerability.KevEntryRepository;
 
 /**
  * Saves what the source proof of concept gathered, all in one transaction: if anything fails, nothing is
- * left half saved. Running the same scenario again replaces it (its assets and findings) instead of
+ * left half saved. Running the same scenario again replaces it (its services, components and findings) instead of
  * failing on the unique code; CVEs, KEV and EPSS rows are shared, so they are inserted or updated.
  */
 @Service
@@ -50,12 +51,13 @@ public class SourcesPocStore {
 	}
 
 	/**
-	 * @param cveIdsByAsset asset code -> ids of the CVEs found for it (all present in cves)
+	 * @param file a normalized scenario file (services and components)
+	 * @param cveIdsByComponent component code -> ids of the CVEs found for it (all present in cves)
 	 */
 	@Transactional
-	public Scenario save(ScenarioFile file, Collection<Cve> cves, Map<String, List<String>> cveIdsByAsset,
+	public Scenario save(ScenarioFile file, Collection<Cve> cves, Map<String, List<String>> cveIdsByComponent,
 			List<KevEntry> kev, List<EpssScore> epss) {
-		// Same scenario code again: delete the old one (its assets go with it, and the database deletes
+		// Same scenario code again: delete the old one (its services and components go with it, and the database deletes
 		// their findings: on delete cascade)
 		scenarioRepository.findByCode(file.code()).ifPresent(old -> {
 			scenarioRepository.delete(old);
@@ -68,17 +70,27 @@ public class SourcesPocStore {
 		}
 
 		Scenario scenario = new Scenario(file.code(), file.name(), file.sector(), file.referenceDate(), file.seed());
-		for (ScenarioFile.AssetEntry entry : file.assets()) {
-			scenario.addAsset(new Asset(entry.code(), entry.businessFunction(), entry.assetType(), entry.cpe(),
-					entry.version(), entry.versionSource(), entry.exposure(), entry.confidentiality(),
-					entry.integrity(), entry.availability(), entry.criticality()));
+		Map<String, Component> components = new HashMap<>();
+		for (ScenarioFile.ComponentEntry entry : file.components()) {
+			components.put(entry.code(), scenario.addComponent(new Component(entry.code(), entry.name(), entry.cpe(),
+					entry.version(), entry.versionSource())));
+		}
+		for (ScenarioFile.ComponentEntry entry : file.components()) {
+			if (entry.runsOn() != null) {
+				components.get(entry.code()).runOn(components.get(entry.runsOn()));
+			}
+		}
+		for (ScenarioFile.ServiceEntry entry : file.services()) {
+			BusinessService service = scenario.addService(new BusinessService(entry.code(), entry.name(),
+					entry.confidentiality(), entry.integrity(), entry.availability(), entry.exposure()));
+			entry.components().forEach(code -> service.addComponent(components.get(code)));
 		}
 		scenario = scenarioRepository.save(scenario);
 
 		int findings = 0;
-		for (Asset asset : scenario.getAssets()) {
-			for (String cveId : cveIdsByAsset.getOrDefault(asset.getCode(), List.of())) {
-				findingRepository.save(new Finding(asset, savedCves.get(cveId)));
+		for (Component component : scenario.getComponents()) {
+			for (String cveId : cveIdsByComponent.getOrDefault(component.getCode(), List.of())) {
+				findingRepository.save(new Finding(component, savedCves.get(cveId)));
 				findings++;
 			}
 		}
@@ -86,8 +98,9 @@ public class SourcesPocStore {
 		kevEntryRepository.saveAll(kev);
 		epssScoreRepository.saveAll(epss);
 
-		log.info("Saved scenario '{}' (id {}): {} assets, {} CVEs, {} findings, {} KEV entries, {} EPSS scores",
-				scenario.getCode(), scenario.getId(), scenario.getAssets().size(), savedCves.size(), findings,
+		log.info("Saved scenario '{}' (id {}): {} services, {} components, {} CVEs, {} findings, {} KEV entries, "
+				+ "{} EPSS scores", scenario.getCode(), scenario.getId(), scenario.getServices().size(),
+				scenario.getComponents().size(), savedCves.size(), findings,
 				kev.size(), epss.size());
 		return scenario;
 	}

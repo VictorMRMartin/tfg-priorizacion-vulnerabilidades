@@ -7,12 +7,12 @@ import es.uclm.tfg.priorizacion.scenario.Criticality;
 import es.uclm.tfg.priorizacion.scenario.Exposure;
 
 /**
- * One finding of the proof of concept (a CVE on an asset) with everything the sources say about it at T:
+ * One finding of the proof of concept (a CVE on a component) with everything the sources say about it at T:
  * one row of the CSV. Missing values (no CVSS, no EPSS, not in KEV) are null.
  */
 public record PocRow(
-		String asset,
-		String businessFunction,
+		String component,
+		String services,
 		Exposure exposure,
 		Criticality criticality,
 		String cve,

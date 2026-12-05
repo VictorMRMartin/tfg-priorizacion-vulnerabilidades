@@ -1,11 +1,22 @@
 package es.uclm.tfg.priorizacion.scenario;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 /**
- * Contents of a scenario file (escenario.json), as written by the generator or by hand.
- * Component names match the JSON keys, so Jackson fills it without extra configuration.
+ * Contents of a scenario file (escenario.json), as written by the generator or by hand. Component names match
+ * the JSON keys, so Jackson fills it without extra configuration.
+ * <p>
+ * Since sprint 1 (S1-6) a file has services (with their valuation) and components (with the layer each one runs
+ * on). A sprint 0 file has assets instead; {@link #normalized()} turns it into services and components, so the
+ * old scenarios still load.
  */
 public record ScenarioFile(
 		String code,
@@ -13,9 +24,32 @@ public record ScenarioFile(
 		String sector,
 		LocalDate referenceDate,
 		Long seed,
+		List<ServiceEntry> services,
+		List<ComponentEntry> components,
 		List<AssetEntry> assets) {
 
-	/** One asset of the scenario: a business function served by one product version (CPE). */
+	/** A service: its valuation, its exposure and the codes of the components it uses directly. */
+	public record ServiceEntry(
+			String code,
+			String name,
+			MageritLevel confidentiality,
+			MageritLevel integrity,
+			MageritLevel availability,
+			Exposure exposure,
+			List<String> components) {
+	}
+
+	/** A component: one product version (CPE) and the code of the component it runs on (null for a device). */
+	public record ComponentEntry(
+			String code,
+			String name,
+			String cpe,
+			String version,
+			String versionSource,
+			String runsOn) {
+	}
+
+	/** Sprint 0 format: one business function served by one product version (CPE), with the valuation. */
 	public record AssetEntry(
 			String code,
 			String businessFunction,
@@ -28,6 +62,118 @@ public record ScenarioFile(
 			MageritLevel integrity,
 			MageritLevel availability,
 			Criticality criticality) {
+	}
+
+	/**
+	 * The file in the sprint 1 format, checked: a sprint 0 file becomes one service per business function
+	 * (worth the highest valuation of its assets in each dimension, placed where the most exposed one was) with
+	 * one component per asset.
+	 * @throws IllegalArgumentException if a service has no components or uses one that does not exist, a code
+	 *         is repeated, or the layers point to a missing component or run on each other in a circle
+	 */
+	public ScenarioFile normalized() {
+		ScenarioFile file = isEmpty(components) && !isEmpty(assets) ? fromAssets()
+				: new ScenarioFile(code, name, sector, referenceDate, seed, Objects.requireNonNullElse(services, List.of()),
+						Objects.requireNonNullElse(components, List.of()), List.of());
+		file.check();
+		return file;
+	}
+
+	/** The component with this code. */
+	public ComponentEntry component(String code) {
+		return components.stream().filter(c -> c.code().equals(code)).findFirst()
+				.orElseThrow(() -> new IllegalArgumentException("Scenario '" + this.code + "' has no component " + code));
+	}
+
+	/** The codes of the component and of every layer under it: [Apache, Ubuntu, firmware, server]. */
+	public List<String> stack(String componentCode) {
+		List<String> stack = new ArrayList<>();
+		for (String layer = componentCode; layer != null; layer = component(layer).runsOn()) {
+			if (stack.contains(layer)) {
+				throw new IllegalArgumentException("Scenario '" + code + "': the layers under " + componentCode
+						+ " run on each other in a circle " + stack);
+			}
+			stack.add(layer);
+		}
+		return stack;
+	}
+
+	/** The services a CVE in this component reaches: those using it or anything that runs on it. */
+	public List<ServiceEntry> servicesOf(String componentCode) {
+		return services.stream()
+				.filter(service -> service.components().stream().anyMatch(c -> stack(c).contains(componentCode)))
+				.toList();
+	}
+
+	private ScenarioFile fromAssets() {
+		Map<String, List<AssetEntry>> byFunction = new LinkedHashMap<>();
+		for (AssetEntry asset : assets) {
+			byFunction.computeIfAbsent(asset.businessFunction(), function -> new ArrayList<>()).add(asset);
+		}
+		List<ServiceEntry> newServices = new ArrayList<>();
+		for (Map.Entry<String, List<AssetEntry>> function : byFunction.entrySet()) {
+			List<AssetEntry> own = function.getValue();
+			newServices.add(new ServiceEntry(
+					"S%02d".formatted(newServices.size() + 1),
+					function.getKey(),
+					highest(own.stream().map(AssetEntry::confidentiality).toList()),
+					highest(own.stream().map(AssetEntry::integrity).toList()),
+					highest(own.stream().map(AssetEntry::availability).toList()),
+					own.stream().map(AssetEntry::exposure).min(Comparator.naturalOrder()).orElseThrow(),
+					own.stream().map(AssetEntry::code).toList()));
+		}
+		List<ComponentEntry> newComponents = assets.stream()
+				.map(a -> new ComponentEntry(a.code(), productName(a.cpe()), a.cpe(), a.version(), a.versionSource(),
+						null))
+				.toList();
+		return new ScenarioFile(code, name, sector, referenceDate, seed, newServices, newComponents, List.of());
+	}
+
+	private void check() {
+		Set<String> codes = new HashSet<>();
+		for (ComponentEntry component : components) {
+			if (!codes.add(component.code())) {
+				throw new IllegalArgumentException("Scenario '" + code + "' repeats the component code "
+						+ component.code());
+			}
+		}
+		for (ComponentEntry component : components) {
+			if (component.runsOn() != null && !codes.contains(component.runsOn())) {
+				throw new IllegalArgumentException("Scenario '" + code + "': " + component.code()
+						+ " runs on " + component.runsOn() + ", which is not one of its components");
+			}
+			stack(component.code());
+		}
+		Set<String> serviceCodes = new HashSet<>();
+		for (ServiceEntry service : services) {
+			if (!serviceCodes.add(service.code())) {
+				throw new IllegalArgumentException("Scenario '" + code + "' repeats the service code " + service.code());
+			}
+			if (isEmpty(service.components())) {
+				throw new IllegalArgumentException("Scenario '" + code + "': service " + service.code()
+						+ " uses no component");
+			}
+			for (String used : service.components()) {
+				if (!codes.contains(used)) {
+					throw new IllegalArgumentException("Scenario '" + code + "': service " + service.code()
+							+ " uses " + used + ", which is not one of its components");
+				}
+			}
+		}
+	}
+
+	private static MageritLevel highest(List<MageritLevel> levels) {
+		return levels.stream().max(Comparator.naturalOrder()).orElseThrow();
+	}
+
+	/** cpe:2.3:a:apache:http_server:2.4.58:... -> "http server". */
+	private static String productName(String cpe) {
+		String[] fields = cpe.split(":");
+		return fields.length > 4 ? fields[4].replace('_', ' ') : cpe;
+	}
+
+	private static boolean isEmpty(List<?> list) {
+		return list == null || list.isEmpty();
 	}
 
 }

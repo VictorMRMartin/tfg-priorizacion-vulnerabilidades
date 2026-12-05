@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 /** Writes the proof-of-concept rows as a CSV that opens in Excel or LibreOffice. */
 final class PocCsv {
 
-	static final String HEADER = "asset,business_function,exposure,criticality,cve,published,cvss,cvss_version,"
+	static final String HEADER = "component,services,exposure,criticality,cve,published,cvss,cvss_version,"
 			+ "cvss_source,epss,percentile,kev_date_added,kev_at_t,kev_after_t";
 
 	private PocCsv() {
@@ -34,7 +34,7 @@ final class PocCsv {
 	}
 
 	static String line(PocRow row) {
-		return Stream.of(row.asset(), row.businessFunction(), row.exposure(), row.criticality(), row.cve(),
+		return Stream.of(row.component(), row.services(), row.exposure(), row.criticality(), row.cve(),
 				row.published(), plain(row.cvss()), row.cvssVersion(), row.cvssSource(), plain(row.epss()),
 				plain(row.percentile()), row.kevDateAdded(), row.kevAtT(), row.kevAfterT())
 				.map(PocCsv::field)
