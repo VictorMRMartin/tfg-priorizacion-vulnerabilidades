@@ -30,11 +30,18 @@ public class MarismaRiskEngine {
 		}
 		double impact = Impact.of(found.cve(), service, parameters.aggregation(), parameters.weights());
 		double probability = found.exploitation().probability(parameters.referenceDate());
-		double exposure = parameters.exposureFactor(service.getExposure());
-		Risk pure = new Risk(100 * impact * probability * exposure);
-		Risk residual = new Risk(pure.raw() * uncovered(found, controls));
-		return Optional.of(new RiskResult(found.cve().getId(), found.component().getCode(), service.getCode(), pure,
-				residual));
+		double pureVulnerability = parameters.exposureFactor(service.getExposure());
+		double residualVulnerability = pureVulnerability * uncoveredByControls(found, controls);
+		return Optional.of(new RiskResult(found.cve().getId(), found.component().getCode(), service.getCode(),
+				risk(impact, probability, pureVulnerability), risk(impact, probability, residualVulnerability)));
+	}
+
+	/**
+	 * R = impact x probability x vulnerability. MARISMA gives the degradation as a percentage and here it is a
+	 * fraction (D2), hence the 100: the risk still goes from 0 to 500.
+	 */
+	private static Risk risk(double impact, double probability, double vulnerability) {
+		return new Risk(100 * impact * probability * vulnerability);
 	}
 
 	/**
@@ -53,9 +60,9 @@ public class MarismaRiskEngine {
 
 	/**
 	 * D5: what the controls leave uncovered, the product of (1 - coverage) of every control that slows one of the
-	 * threats of the CVE and whose condition holds for it.
+	 * threats of the CVE and whose condition holds for it. Times the exposure, it is the residual vulnerability.
 	 */
-	private static double uncovered(CveInComponent found, ServiceControls controls) {
+	private static double uncoveredByControls(CveInComponent found, ServiceControls controls) {
 		Set<Threat> threats = Threat.of(found.cve());
 		double uncovered = 1;
 		for (Control control : Control.values()) {
