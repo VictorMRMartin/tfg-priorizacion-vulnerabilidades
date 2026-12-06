@@ -1,5 +1,6 @@
 package es.uclm.tfg.priorizacion.risk;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -8,6 +9,7 @@ import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.Threat;
 import es.uclm.tfg.priorizacion.risk.RiskResult.Risk;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
+import es.uclm.tfg.priorizacion.scenario.Component;
 
 /**
  * The risk of S3 (MARISMA risk), S1-8: R = 100 x impact x probability x vulnerability, from 0 to 500, following the
@@ -30,6 +32,20 @@ public class MarismaRiskEngine {
 		Risk residual = new Risk(pure.raw() * uncovered(found, controls));
 		return Optional.of(new RiskResult(found.cve().getId(), found.component().getCode(), service.getCode(), pure,
 				residual));
+	}
+
+	/**
+	 * The risk of a service (D6): every CVE found in one of its components, or in a layer under them, and the
+	 * highest of their risks. CVEs of components the service does not use are left out.
+	 */
+	public ServiceRisk serviceRisk(BusinessService service, ServiceControls controls, List<CveInComponent> found) {
+		List<Component> layers = service.allComponents();
+		List<RiskResult> risks = found.stream()
+				.filter(f -> layers.contains(f.component()))
+				.map(f -> risk(f, service, controls))
+				.flatMap(Optional::stream)
+				.toList();
+		return new ServiceRisk(service.getCode(), risks);
 	}
 
 	/**
