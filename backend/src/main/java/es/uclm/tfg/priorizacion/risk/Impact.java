@@ -1,12 +1,26 @@
 package es.uclm.tfg.priorizacion.risk;
 
+import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.MageritLevel;
+import es.uclm.tfg.priorizacion.vulnerability.Cve;
 import es.uclm.tfg.priorizacion.vulnerability.CvssImpact;
 
 /** The impact of a CVE on a business service (S1-8): the value of the service times the degradation of the CVE. */
 public final class Impact {
 
 	private Impact() {
+	}
+
+	/** The impact of the CVE on the service, from 0 to 5, aggregated over C, I and A as D8 says. */
+	public static double of(Cve cve, BusinessService service, Aggregation aggregation, DimensionWeights weights) {
+		double c = value(service.getConfidentiality()) * degradation(cve.getConfidentialityImpact());
+		double i = value(service.getIntegrity()) * degradation(cve.getIntegrityImpact());
+		double a = value(service.getAvailability()) * degradation(cve.getAvailabilityImpact());
+		return switch (aggregation) {
+			case MAX -> Math.max(c, Math.max(i, a));
+			case WEIGHTED_SUM -> (weights.confidentiality() * c + weights.integrity() * i + weights.availability() * a)
+					/ (weights.confidentiality() + weights.integrity() + weights.availability());
+		};
 	}
 
 	/** D2: high 100 %, low 40 % (the ratio of the low and high weights of CVSS), none 0 %. */
