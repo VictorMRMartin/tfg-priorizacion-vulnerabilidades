@@ -20,7 +20,13 @@ public final class Impact {
 
 	/** Decision 3: MAGERIT's MB, B, M, A and MA are 1 to 5. */
 	public static int value(MageritLevel level) {
-		return level.ordinal() + 1;
+		return switch (level) {
+			case VERY_LOW -> 1;
+			case LOW -> 2;
+			case MEDIUM -> 3;
+			case HIGH -> 4;
+			case VERY_HIGH -> 5;
+		};
 	}
 
 }
