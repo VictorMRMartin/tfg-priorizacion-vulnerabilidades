@@ -25,6 +25,9 @@ public class MarismaRiskEngine {
 
 	/** The pure and residual risk of a CVE for a service that uses its component, directly or as a lower layer. */
 	public Optional<RiskResult> risk(CveInComponent found, BusinessService service, ServiceControls controls) {
+		if (!Impact.isKnown(found.cve())) {
+			return Optional.empty();
+		}
 		double impact = Impact.of(found.cve(), service, parameters.aggregation(), parameters.weights());
 		double probability = found.exploitation().probability(parameters.referenceDate());
 		double exposure = parameters.exposureFactor(service.getExposure());

@@ -23,6 +23,12 @@ public final class Impact {
 		};
 	}
 
+	/** Decision 5: without its CVSS impacts on C, I and A (not analysed yet) a CVE has no S3 risk. */
+	public static boolean isKnown(Cve cve) {
+		return cve.getConfidentialityImpact() != null && cve.getIntegrityImpact() != null
+				&& cve.getAvailabilityImpact() != null;
+	}
+
 	/** D2: high 100 %, low 40 % (the ratio of the low and high weights of CVSS), none 0 %. */
 	public static double degradation(CvssImpact impact) {
 		return switch (impact) {
