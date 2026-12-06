@@ -11,6 +11,11 @@ public final class RiskLevel {
 	private RiskLevel() {
 	}
 
+	/** From the raw risk, 0-500, to 1-500 in a straight line (decision 4): no risk below 1, and no new ties. */
+	public static double rescale(double raw) {
+		return 1 + raw * 499 / 500;
+	}
+
 	public static int of(double risk) {
 		int level = (int) Math.ceil(Math.log(risk) / LOG_A);
 		return Math.min(10, Math.max(1, level));
