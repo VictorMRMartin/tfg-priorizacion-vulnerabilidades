@@ -5,10 +5,13 @@ import static org.assertj.core.api.Assertions.within;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import es.uclm.tfg.priorizacion.control.Control;
+import es.uclm.tfg.priorizacion.control.ControlExamples;
 import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.VulnerabilityManagementMode;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
@@ -73,6 +76,72 @@ class MarismaRiskEngineTest {
 		assertThat(result.pure().raw()).isCloseTo(400, within(1e-9));
 		assertThat(result.pure().rescaled()).isCloseTo(400.2, within(1e-9));
 		assertThat(result.pure().level()).isEqualTo(10);
+	}
+
+	/**
+	 * D5 with the controls of the corporate web (8.8 at 60 %, 8.22 at 50 %, WAF at 100 %) and 8.8 calculated: only
+	 * 8.22 counts, because B is [A.11] and comes from the network; 8.5 does not (B needs no account) and neither does
+	 * the WAF (Ubuntu is not a web application). Vul = 1 x (1 - 0.5) = 0.5, so 20: level 5 instead of 6.
+	 */
+	@Test
+	void theResidualRiskIsWhatTheControlsThatCountLeave() {
+		ServiceControls controls = new ServiceControls(ControlExamples.WEB, 100, VulnerabilityManagementMode.CALCULATED);
+
+		RiskResult result = engine.risk(new CveInComponent(B, ubuntu, EPSS_10), web, controls).orElseThrow();
+
+		assertThat(result.pure().level()).isEqualTo(6);
+		assertThat(result.residual().raw()).isCloseTo(20, within(1e-9));
+		assertThat(result.residual().rescaled()).isCloseTo(20.96, within(1e-9));
+		assertThat(result.residual().level()).isEqualTo(5);
+	}
+
+	/** Declared, 8.8 lowers the risk too: Vul = (1 - 0.6) x (1 - 0.5) = 0.2, so 8, rescaled 8.984: level 4. */
+	@Test
+	void declared88LowersTheResidualRisk() {
+		ServiceControls controls = new ServiceControls(ControlExamples.WEB, 100, VulnerabilityManagementMode.DECLARED);
+
+		RiskResult result = engine.risk(new CveInComponent(B, ubuntu, EPSS_10), web, controls).orElseThrow();
+
+		assertThat(result.residual().raw()).isCloseTo(8, within(1e-9));
+		assertThat(result.residual().level()).isEqualTo(4);
+	}
+
+	/**
+	 * If B needs an account it is no longer [A.11]: 8.22 stops counting and 8.5, at 50 %, starts. Vul = 0.5, so 20:
+	 * level 5.
+	 */
+	@Test
+	void aCveThatNeedsAnAccountIsSlowedBySecureAuthenticationInsteadOfSegregation() {
+		Cve withAccount = RiskExamples.cve("CVE-2099-000B", CvssImpact.HIGH, CvssImpact.HIGH, CvssImpact.HIGH,
+				CvssImpact.LOW);
+		Map<Control, Integer> declared = new HashMap<>(ControlExamples.WEB);
+		declared.put(Control.SECURE_AUTHENTICATION, 50);
+		ServiceControls controls = new ServiceControls(declared, 100, VulnerabilityManagementMode.CALCULATED);
+
+		RiskResult result = engine.risk(new CveInComponent(withAccount, ubuntu, EPSS_10), web, controls).orElseThrow();
+
+		assertThat(result.residual().raw()).isCloseTo(20, within(1e-9));
+		assertThat(result.residual().level()).isEqualTo(5);
+	}
+
+	/**
+	 * D: only availability, high, in Apache, EPSS 0.50. Pure: 4 x 0.5 x 1 = 200, level 9. Apache is a web
+	 * application, so the WAF counts: at 80 %, Vul = 0.2, so 40: level 6.
+	 */
+	@Test
+	void theWafOnlyCountsOnAWebApplication() {
+		Cve d = RiskExamples.cve("CVE-2099-000D", CvssImpact.NONE, CvssImpact.NONE, CvssImpact.HIGH);
+		Map<Control, Integer> declared = new HashMap<>(ControlExamples.WEB);
+		declared.put(Control.WEB_APPLICATION_FIREWALL, 80);
+		ServiceControls controls = new ServiceControls(declared, 100, VulnerabilityManagementMode.CALCULATED);
+		Exploitation epss50 = new Exploitation(new BigDecimal("0.50"), null);
+
+		RiskResult result = engine.risk(new CveInComponent(d, component("C04"), epss50), web, controls).orElseThrow();
+
+		assertThat(result.pure().raw()).isCloseTo(200, within(1e-9));
+		assertThat(result.pure().level()).isEqualTo(9);
+		assertThat(result.residual().raw()).isCloseTo(40, within(1e-9));
+		assertThat(result.residual().level()).isEqualTo(6);
 	}
 
 	private Component component(String code) {
