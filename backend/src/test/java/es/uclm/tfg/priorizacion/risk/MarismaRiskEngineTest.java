@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -188,6 +189,20 @@ class MarismaRiskEngineTest {
 				.containsExactly("CVE-2099-000B", "CVE-2099-000D", "CVE-2099-000E");
 		assertThat(risk.pure().raw()).isCloseTo(200, within(1e-9));
 		assertThat(risk.residual().raw()).isCloseTo(40, within(1e-9));
+	}
+
+	/**
+	 * Decision 5: a CVE without CVSS impacts (NVD has not analysed it yet) has no S3 risk; it goes at the end of the
+	 * order as "sin datos" (S1-9) and does not count for the risk of the service.
+	 */
+	@Test
+	void aCveWithoutCvssImpactsHasNoRisk() {
+		Cve notAnalysed = new Cve("CVE-2099-000F", Instant.parse("2025-03-01T00:00:00Z"));
+		CveInComponent found = new CveInComponent(notAnalysed, ubuntu, EPSS_10);
+
+		assertThat(engine.risk(found, web, noControls)).isEmpty();
+		assertThat(engine.serviceRisk(web, noControls, List.of(found, new CveInComponent(B, ubuntu, EPSS_10))).cves())
+				.extracting(RiskResult::cveId).containsExactly("CVE-2099-000B");
 	}
 
 	private Component component(String code) {
