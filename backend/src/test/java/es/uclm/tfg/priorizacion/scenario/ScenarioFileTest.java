@@ -10,8 +10,10 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +22,10 @@ import es.uclm.tfg.priorizacion.scenario.ScenarioFile.ComponentEntry;
 import es.uclm.tfg.priorizacion.scenario.ScenarioFile.ServiceEntry;
 import tools.jackson.databind.json.JsonMapper;
 
-/** S1-6: services with their valuation, components with their layers, and sprint 0 files converted. */
+/**
+ * S1-6: services with their valuation, components with their layers, and sprint 0 files converted. S1-7: the
+ * controls of each service and the web applications.
+ */
 class ScenarioFileTest {
 
 	private static final LocalDate T = LocalDate.of(2026, 5, 1);
@@ -144,6 +149,44 @@ class ScenarioFileTest {
 		assertThat(file.services()).isNotEmpty();
 	}
 
+	/** S1-7: each service says how much of each control it has, and a program can be a web application. */
+	@Test
+	void theExampleScenarioSaysTheControlsOfEachServiceAndWhichProgramIsAWebApplication() {
+		ScenarioFile file = new JsonMapper()
+				.readValue(Path.of("..", "scenarios", "prueba", "escenario.json").toFile(), ScenarioFile.class)
+				.normalized();
+
+		assertThat(file.services().getFirst().controls())
+				.containsEntry("NETWORK_SEGREGATION", 100)
+				.containsEntry("WEB_APPLICATION_FIREWALL", 100);
+		assertThat(file.services().get(1).controls()).doesNotContainKey("WEB_APPLICATION_FIREWALL");
+		assertThat(file.component("C04").isWebApplication()).isTrue();
+		assertThat(file.component("C05").isWebApplication()).isFalse();
+	}
+
+	@Test
+	void onlyAProgramCanBeAWebApplication() {
+		List<ComponentEntry> components = new ArrayList<>(layeredComponents());
+		components.set(2, new ComponentEntry("C03", "ubuntu linux",
+				"cpe:2.3:o:canonical:ubuntu_linux:22.04:*:*:*:lts:*:*:*", "22.04", "manual", "C02", true));
+		ScenarioFile file = file(List.of(service("S01", "C04")), components);
+
+		assertThatThrownBy(file::normalized)
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("C03");
+	}
+
+	@Test
+	void aCoverageOutside0To100IsRejected() {
+		ServiceEntry web = new ServiceEntry("S01", "Web", MEDIUM, HIGH, HIGH, Exposure.DMZ, List.of("C04"),
+				Map.of("WEB_APPLICATION_FIREWALL", 150));
+		ScenarioFile file = file(List.of(web), layeredComponents());
+
+		assertThatThrownBy(file::normalized)
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("WEB_APPLICATION_FIREWALL");
+	}
+
 	/** A Dell server with its firmware and Ubuntu; Apache serves the web and OpenSSH the remote access. */
 	private static ScenarioFile layered() {
 		return file(List.of(service("S01", "C04"), service("S02", "C05")), layeredComponents());
@@ -163,11 +206,12 @@ class ScenarioFileTest {
 	}
 
 	private static ServiceEntry service(String code, String... components) {
-		return new ServiceEntry(code, "Service " + code, MEDIUM, HIGH, HIGH, Exposure.DMZ, Arrays.asList(components));
+		return new ServiceEntry(code, "Service " + code, MEDIUM, HIGH, HIGH, Exposure.DMZ, Arrays.asList(components),
+				null);
 	}
 
 	private static ComponentEntry component(String code, String cpe, String runsOn) {
-		return new ComponentEntry(code, cpe.split(":")[4], cpe, cpe.split(":")[5], "manual", runsOn);
+		return new ComponentEntry(code, cpe.split(":")[4], cpe, cpe.split(":")[5], "manual", runsOn, null);
 	}
 
 	private static ScenarioFile legacy(AssetEntry... assets) {

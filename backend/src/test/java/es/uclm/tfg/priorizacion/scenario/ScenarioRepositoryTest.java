@@ -17,8 +17,8 @@ import es.uclm.tfg.priorizacion.vulnerability.FindingRepository;
 import jakarta.persistence.EntityManager;
 
 /**
- * Services, components and their layers in PostgreSQL (migration V3). Uses the local database, like the app;
- * each test is rolled back at the end.
+ * Services, components and their layers (migration V3) and the web applications (V4) in PostgreSQL. Uses the
+ * local database, like the app; each test is rolled back at the end.
  */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -63,6 +63,18 @@ class ScenarioRepositoryTest {
 		assertThat(web.allComponents()).extracting(Component::getCode).containsExactly("C04", "C03", "C02", "C01");
 		assertThat(web.criticality()).isEqualTo(Criticality.HIGH);
 		assertThat(web.getExposure()).isEqualTo(Exposure.DMZ);
+	}
+
+	/** S1-7 (migration V4): which programs are web applications is kept. */
+	@Test
+	void savesWhichProgramsAreWebApplications() {
+		scenarioRepository.saveAndFlush(ScenarioExamples.layered());
+		entityManager.clear();
+
+		Scenario loaded = scenarioRepository.findByCode(ScenarioExamples.CODE).orElseThrow();
+
+		assertThat(loaded.getComponents()).filteredOn(Component::isWebApplication)
+				.extracting(Component::getCode).containsExactly("C04");
 	}
 
 	@Test

@@ -28,7 +28,11 @@ public record ScenarioFile(
 		List<ComponentEntry> components,
 		List<AssetEntry> assets) {
 
-	/** A service: its valuation, its exposure and the codes of the components it uses directly. */
+	/**
+	 * A service: its valuation, its exposure, the codes of the components it uses directly and how much of each
+	 * control it has, 0-100 %, by the control's name, e.g. "WEB_APPLICATION_FIREWALL": 100 (S1-7; optional, a
+	 * missing control is 0). The names are checked when the scenario is saved (package control).
+	 */
 	public record ServiceEntry(
 			String code,
 			String name,
@@ -36,17 +40,30 @@ public record ScenarioFile(
 			MageritLevel integrity,
 			MageritLevel availability,
 			Exposure exposure,
-			List<String> components) {
+			List<String> components,
+			Map<String, Integer> controls) {
+
+		public Map<String, Integer> controls() {
+			return controls == null ? Map.of() : controls;
+		}
 	}
 
-	/** A component: one product version (CPE) and the code of the component it runs on (null for a device). */
+	/**
+	 * A component: one product version (CPE), the code of the component it runs on (null for a device) and, for a
+	 * program, whether it is a web application (S1-7; optional, false if missing).
+	 */
 	public record ComponentEntry(
 			String code,
 			String name,
 			String cpe,
 			String version,
 			String versionSource,
-			String runsOn) {
+			String runsOn,
+			Boolean webApplication) {
+
+		public boolean isWebApplication() {
+			return Boolean.TRUE.equals(webApplication);
+		}
 	}
 
 	/** Sprint 0 format: one business function served by one product version (CPE), with the valuation. */
@@ -120,11 +137,12 @@ public record ScenarioFile(
 					highest(own.stream().map(AssetEntry::integrity).toList()),
 					highest(own.stream().map(AssetEntry::availability).toList()),
 					own.stream().map(AssetEntry::exposure).min(Comparator.naturalOrder()).orElseThrow(),
-					own.stream().map(AssetEntry::code).toList()));
+					own.stream().map(AssetEntry::code).toList(),
+					null));
 		}
 		List<ComponentEntry> newComponents = assets.stream()
 				.map(a -> new ComponentEntry(a.code(), productName(a.cpe()), a.cpe(), a.version(), a.versionSource(),
-						null))
+						null, null))
 				.toList();
 		return new ScenarioFile(code, name, sector, referenceDate, seed, newServices, newComponents, List.of());
 	}
@@ -143,6 +161,10 @@ public record ScenarioFile(
 						+ " runs on " + component.runsOn() + ", which is not one of its components");
 			}
 			stack(component.code());
+			if (component.isWebApplication() && ComponentType.fromCpe(component.cpe()) != ComponentType.APPLICATION) {
+				throw new IllegalArgumentException("Scenario '" + code + "': " + component.code()
+						+ " is not a program, so it cannot be a web application");
+			}
 		}
 		Set<String> serviceCodes = new HashSet<>();
 		for (ServiceEntry service : services) {
@@ -159,6 +181,12 @@ public record ScenarioFile(
 							+ " uses " + used + ", which is not one of its components");
 				}
 			}
+			service.controls().forEach((control, coverage) -> {
+				if (coverage == null || coverage < 0 || coverage > 100) {
+					throw new IllegalArgumentException("Scenario '" + code + "': the coverage of " + control
+							+ " in service " + service.code() + " must be between 0 and 100 %, not " + coverage);
+				}
+			});
 		}
 	}
 

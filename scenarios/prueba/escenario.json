@@ -12,7 +12,13 @@
       "integrity": "HIGH",
       "availability": "HIGH",
       "exposure": "DMZ",
-      "components": ["C04"]
+      "components": ["C04"],
+      "controls": {
+        "VULNERABILITY_MANAGEMENT": 50,
+        "NETWORK_SEGREGATION": 100,
+        "SECURE_AUTHENTICATION": 50,
+        "WEB_APPLICATION_FIREWALL": 100
+      }
     },
     {
       "code": "S02",
@@ -21,7 +27,12 @@
       "integrity": "HIGH",
       "availability": "MEDIUM",
       "exposure": "DMZ",
-      "components": ["C05"]
+      "components": ["C05"],
+      "controls": {
+        "VULNERABILITY_MANAGEMENT": 50,
+        "NETWORK_SEGREGATION": 50,
+        "SECURE_AUTHENTICATION": 100
+      }
     }
   ],
   "components": [
@@ -54,7 +65,8 @@
       "cpe": "cpe:2.3:a:apache:http_server:2.4.58:*:*:*:*:*:*:*",
       "version": "2.4.58",
       "versionSource": "manual",
-      "runsOn": "C03"
+      "runsOn": "C03",
+      "webApplication": true
     },
     {
       "code": "C05",

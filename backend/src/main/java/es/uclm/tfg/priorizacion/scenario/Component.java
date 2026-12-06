@@ -50,6 +50,9 @@ public class Component {
 	@ManyToOne(fetch = FetchType.LAZY)
 	private Component runsOn;
 
+	/** A program that serves web pages or a web API: the WAF only counts on these (S1-7). */
+	private boolean webApplication;
+
 	protected Component() {
 	}
 
@@ -69,6 +72,14 @@ public class Component {
 			throw new IllegalArgumentException(code + " cannot run on itself");
 		}
 		this.runsOn = lower;
+	}
+
+	/** This program serves web pages or a web API, so a WAF can protect it. */
+	public void markAsWebApplication() {
+		if (type != ComponentType.APPLICATION) {
+			throw new IllegalArgumentException(code + " is not a program (" + type + "), so it cannot be a web application");
+		}
+		this.webApplication = true;
 	}
 
 	/** This component and every layer under it, down to the device: [Apache, Ubuntu, firmware, server]. */
@@ -118,6 +129,10 @@ public class Component {
 
 	public Component getRunsOn() {
 		return runsOn;
+	}
+
+	public boolean isWebApplication() {
+		return webApplication;
 	}
 
 }

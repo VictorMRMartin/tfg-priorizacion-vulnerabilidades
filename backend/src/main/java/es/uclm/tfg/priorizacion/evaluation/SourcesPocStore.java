@@ -1,5 +1,6 @@
 package es.uclm.tfg.priorizacion.evaluation;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -10,6 +11,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.uclm.tfg.priorizacion.control.Control;
+import es.uclm.tfg.priorizacion.control.ControlCoverage;
+import es.uclm.tfg.priorizacion.control.ControlCoverageRepository;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.Component;
 import es.uclm.tfg.priorizacion.scenario.Scenario;
@@ -39,15 +43,17 @@ public class SourcesPocStore {
 	private final FindingRepository findingRepository;
 	private final KevEntryRepository kevEntryRepository;
 	private final EpssScoreRepository epssScoreRepository;
+	private final ControlCoverageRepository controlCoverageRepository;
 
 	public SourcesPocStore(ScenarioRepository scenarioRepository, CveRepository cveRepository,
 			FindingRepository findingRepository, KevEntryRepository kevEntryRepository,
-			EpssScoreRepository epssScoreRepository) {
+			EpssScoreRepository epssScoreRepository, ControlCoverageRepository controlCoverageRepository) {
 		this.scenarioRepository = scenarioRepository;
 		this.cveRepository = cveRepository;
 		this.findingRepository = findingRepository;
 		this.kevEntryRepository = kevEntryRepository;
 		this.epssScoreRepository = epssScoreRepository;
+		this.controlCoverageRepository = controlCoverageRepository;
 	}
 
 	/**
@@ -72,8 +78,12 @@ public class SourcesPocStore {
 		Scenario scenario = new Scenario(file.code(), file.name(), file.sector(), file.referenceDate(), file.seed());
 		Map<String, Component> components = new HashMap<>();
 		for (ScenarioFile.ComponentEntry entry : file.components()) {
-			components.put(entry.code(), scenario.addComponent(new Component(entry.code(), entry.name(), entry.cpe(),
-					entry.version(), entry.versionSource())));
+			Component component = scenario.addComponent(new Component(entry.code(), entry.name(), entry.cpe(),
+					entry.version(), entry.versionSource()));
+			if (entry.isWebApplication()) {
+				component.markAsWebApplication();
+			}
+			components.put(entry.code(), component);
 		}
 		for (ScenarioFile.ComponentEntry entry : file.components()) {
 			if (entry.runsOn() != null) {
@@ -86,6 +96,13 @@ public class SourcesPocStore {
 			entry.components().forEach(code -> service.addComponent(components.get(code)));
 		}
 		scenario = scenarioRepository.save(scenario);
+
+		for (BusinessService service : scenario.getServices()) {
+			ScenarioFile.ServiceEntry entry = file.services().stream()
+					.filter(e -> e.code().equals(service.getCode())).findFirst().orElseThrow();
+			entry.controls().forEach((name, coverage) -> controlCoverageRepository
+					.save(new ControlCoverage(service, control(file, service, name), coverage)));
+		}
 
 		int findings = 0;
 		for (Component component : scenario.getComponents()) {
@@ -103,6 +120,16 @@ public class SourcesPocStore {
 				scenario.getComponents().size(), savedCves.size(), findings,
 				kev.size(), epss.size());
 		return scenario;
+	}
+
+	private static Control control(ScenarioFile file, BusinessService service, String name) {
+		try {
+			return Control.valueOf(name);
+		}
+		catch (IllegalArgumentException e) {
+			throw new IllegalArgumentException("Scenario '" + file.code() + "': service " + service.getCode()
+					+ " has an unknown control " + name + "; the controls are " + Arrays.toString(Control.values()), e);
+		}
 	}
 
 }

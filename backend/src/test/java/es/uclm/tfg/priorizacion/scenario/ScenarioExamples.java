@@ -13,7 +13,8 @@ public final class ScenarioExamples {
 
 	/**
 	 * A Dell PowerEdge R240 with its firmware and Ubuntu 22.04; on Ubuntu, Apache serves the corporate web
-	 * (S01) and OpenSSH the remote access (S02). The same layers as scenarios/prueba/escenario.json.
+	 * (S01) and OpenSSH the remote access (S02). The same layers as scenarios/prueba/escenario.json. Apache is a
+	 * web application (S1-7).
 	 */
 	public static Scenario layered() {
 		Scenario scenario = new Scenario(CODE, "Prueba de S1-6", null, LocalDate.of(2026, 5, 1), null);
@@ -31,6 +32,7 @@ public final class ScenarioExamples {
 		ubuntu.runOn(firmware);
 		apache.runOn(ubuntu);
 		openssh.runOn(ubuntu);
+		apache.markAsWebApplication();
 
 		scenario.addService(new BusinessService("S01", "Web corporativa", MageritLevel.MEDIUM, MageritLevel.HIGH,
 				MageritLevel.HIGH, Exposure.DMZ)).addComponent(apache);
