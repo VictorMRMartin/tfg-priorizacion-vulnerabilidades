@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,9 @@ class MarismaRiskEngineTest {
 
 	/** B: high impact on C, I and A, from the network, without an account. */
 	private static final Cve B = RiskExamples.cve("CVE-2099-000B", CvssImpact.HIGH, CvssImpact.HIGH, CvssImpact.HIGH);
+
+	/** E: only availability, high. */
+	private static final Cve E = RiskExamples.cve("CVE-2099-000E", CvssImpact.NONE, CvssImpact.NONE, CvssImpact.HIGH);
 
 	private final Scenario scenario = ScenarioExamples.layered();
 	private final BusinessService web = scenario.getServices().getFirst();
@@ -142,6 +146,48 @@ class MarismaRiskEngineTest {
 		assertThat(result.pure().level()).isEqualTo(9);
 		assertThat(result.residual().raw()).isCloseTo(40, within(1e-9));
 		assertThat(result.residual().level()).isEqualTo(6);
+	}
+
+	/**
+	 * E: only availability, high, in Ubuntu, EPSS 0.10. Ubuntu is under both services, and each one values
+	 * availability differently: the corporate web (D = A) 100 x 4 x 0.10 = 40, the remote access (D = M) 30.
+	 */
+	@Test
+	void theSameCveHasADifferentRiskInEachServiceItReaches() {
+		BusinessService remoteAccess = scenario.getServices().get(1);
+
+		RiskResult inWeb = engine.risk(new CveInComponent(E, ubuntu, EPSS_10), web, noControls).orElseThrow();
+		RiskResult inRemoteAccess = engine.risk(new CveInComponent(E, ubuntu, EPSS_10), remoteAccess, noControls)
+				.orElseThrow();
+
+		assertThat(inWeb.pure().rescaled()).isCloseTo(40.92, within(1e-9));
+		assertThat(inRemoteAccess.pure().raw()).isCloseTo(30, within(1e-9));
+		assertThat(inRemoteAccess.pure().rescaled()).isCloseTo(30.94, within(1e-9));
+	}
+
+	/**
+	 * D6: the risk of a service is the highest of its CVEs, in every layer. In the corporate web, B (Ubuntu) gives 40
+	 * pure and 20 residual, D (Apache, EPSS 0.50) 200 and 0 (the WAF covers 100 %), and E (Ubuntu) 40 and 40. So the
+	 * pure risk of the service is D's 200 and the residual E's 40. A CVE of OpenSSH, which the web does not use,
+	 * does not count, even in KEV.
+	 */
+	@Test
+	void theRiskOfAServiceIsTheHighestOfItsCves() {
+		Cve d = RiskExamples.cve("CVE-2099-000D", CvssImpact.NONE, CvssImpact.NONE, CvssImpact.HIGH);
+		Cve c = RiskExamples.cve("CVE-2099-000C", CvssImpact.HIGH, CvssImpact.HIGH, CvssImpact.HIGH);
+		List<CveInComponent> found = List.of(
+				new CveInComponent(B, ubuntu, EPSS_10),
+				new CveInComponent(d, component("C04"), new Exploitation(new BigDecimal("0.50"), null)),
+				new CveInComponent(E, ubuntu, EPSS_10),
+				new CveInComponent(c, component("C05"), new Exploitation(null, LocalDate.of(2025, 9, 1))));
+		ServiceControls controls = new ServiceControls(ControlExamples.WEB, 100, VulnerabilityManagementMode.CALCULATED);
+
+		ServiceRisk risk = engine.serviceRisk(web, controls, found);
+
+		assertThat(risk.cves()).extracting(RiskResult::cveId)
+				.containsExactly("CVE-2099-000B", "CVE-2099-000D", "CVE-2099-000E");
+		assertThat(risk.pure().raw()).isCloseTo(200, within(1e-9));
+		assertThat(risk.residual().raw()).isCloseTo(40, within(1e-9));
 	}
 
 	private Component component(String code) {
