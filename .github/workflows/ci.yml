@@ -1,5 +1,5 @@
-# Continuous integration (story S1-2, RNF-08): build the backend and run its tests against PostgreSQL
-# on every push to main or a sprint branch and on every pull request.
+# Continuous integration (story S1-2, RNF-08): build the backend and run its tests against PostgreSQL,
+# and build the frontend, on every push to main or a sprint branch and on every pull request.
 name: CI
 
 on:
@@ -53,3 +53,25 @@ jobs:
           name: jacoco-report
           path: backend/target/site/jacoco/
           if-no-files-found: warn
+
+  # The frontend has no automated tests yet: at least check that it compiles with its strict templates
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
