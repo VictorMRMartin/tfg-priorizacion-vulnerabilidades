@@ -154,6 +154,18 @@ class RankingControllerTest {
 				.andExpect(jsonPath("$.cves[?(@.cve == 'CVE-2099-000E')].epss").value(contains(0.1)));
 	}
 
+	/** S1-10, target level: with S3 each CVE carries its MARISMA level; C, at 400.2, is at the top one. */
+	@Test
+	void s3GivesTheMarismaLevelOfEachCve() throws Exception {
+		mvc.perform(get("/api/ranking").param("scenario", CODE).param("strategy", "S3"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.cves[0].level").value(10))
+				.andExpect(jsonPath("$.cves[5].level").doesNotExist());
+		mvc.perform(get("/api/ranking").param("scenario", CODE).param("strategy", "S1"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.cves[0].level").doesNotExist());
+	}
+
 	@Test
 	void anUnknownStrategyOrAWrongParameterIsABadRequest() throws Exception {
 		mvc.perform(get("/api/ranking").param("scenario", CODE).param("strategy", "S9"))

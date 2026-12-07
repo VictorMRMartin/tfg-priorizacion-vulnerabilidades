@@ -91,8 +91,9 @@ public class RankingQuery {
 		PrioritizationStrategy strategy = strategy(strategyId, referenceDate, s3, scenarioCode, services, findings);
 
 		Map<String, Candidate> byId = candidates.stream().collect(toMap(c -> c.cve().getId(), Function.identity()));
+		boolean marismaScale = strategy instanceof MarismaRiskStrategy;
 		List<RankingView.Row> rows = Ranking.of(strategy, candidates).stream()
-				.map(ranked -> RankingView.Row.of(ranked, byId.get(ranked.cveId())))
+				.map(ranked -> RankingView.Row.of(ranked, byId.get(ranked.cveId()), marismaScale))
 				.toList();
 		return new RankingView(scenarioCode, strategy.id(), strategy.name(), referenceDate, rows);
 	}

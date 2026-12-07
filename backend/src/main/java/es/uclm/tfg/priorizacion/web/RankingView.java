@@ -7,6 +7,7 @@ import java.util.List;
 
 import es.uclm.tfg.priorizacion.ranking.Candidate;
 import es.uclm.tfg.priorizacion.ranking.RankedCve;
+import es.uclm.tfg.priorizacion.risk.RiskLevel;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 
 /**
@@ -27,18 +28,21 @@ public record RankingView(String scenario, String strategy, String strategyName,
 	 * @param position from 1
 	 * @param cve the CVE id
 	 * @param score what the strategy gave it; null without the data it needs
+	 * @param level only with S3: the MARISMA risk level of the score, 1 to 10 (S1-10, target level)
 	 * @param noData shown as "sin datos", at the end
 	 * @param services the services it reaches
 	 * @param cvss its CVSS base score
-	 * @param epss its EPSS on day T
+	 * @param epss its last EPSS up to day T
 	 * @param inKevSince the day it entered KEV, if it is there
 	 * @param published when NVD published it
 	 */
-	public record Row(int position, String cve, Double score, boolean noData, List<String> services,
+	public record Row(int position, String cve, Double score, Integer level, boolean noData, List<String> services,
 			BigDecimal cvss, BigDecimal epss, LocalDate inKevSince, Instant published) {
 
-		static Row of(RankedCve ranked, Candidate candidate) {
-			return new Row(ranked.position(), ranked.cveId(), ranked.score(), ranked.noData(),
+		/** @param marismaScale whether the score is a MARISMA risk (S3), so it has a level */
+		static Row of(RankedCve ranked, Candidate candidate, boolean marismaScale) {
+			Integer level = marismaScale && ranked.score() != null ? RiskLevel.of(ranked.score()) : null;
+			return new Row(ranked.position(), ranked.cveId(), ranked.score(), level, ranked.noData(),
 					candidate.services().stream().map(BusinessService::getCode).toList(),
 					candidate.cve().getCvssScore(), candidate.exploitation().epss(),
 					candidate.exploitation().inKevSince(), candidate.cve().getPublished());
