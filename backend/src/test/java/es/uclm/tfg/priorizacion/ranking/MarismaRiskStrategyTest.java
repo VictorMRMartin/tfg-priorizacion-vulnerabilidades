@@ -54,4 +54,19 @@ class MarismaRiskStrategyTest {
 		assertThat(s3.score(examples.b()).getAsDouble()).isCloseTo(40.92, within(1e-9));
 	}
 
+	/**
+	 * The panel option: the pure risk, without the controls. D (200) goes up from fourth to second, which is what
+	 * the WAF of the web gives: C 400, D 200, E 40, B 40, A 8, F.
+	 */
+	@Test
+	void withThePureRiskTheControlsDoNotCount() {
+		MarismaRiskStrategy pure = new MarismaRiskStrategy(engine, controls, MarismaRiskStrategy.View.PURE);
+
+		List<RankedCve> ranking = Ranking.of(pure, examples.all());
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000C", "CVE-2099-000D",
+				"CVE-2099-000E", "CVE-2099-000B", "CVE-2099-000A", "CVE-2099-000F");
+		assertThat(ranking.get(1).score()).isCloseTo(200.6, within(1e-9));
+	}
+
 }
