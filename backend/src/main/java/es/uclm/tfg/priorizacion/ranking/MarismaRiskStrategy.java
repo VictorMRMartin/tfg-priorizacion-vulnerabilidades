@@ -1,12 +1,14 @@
 package es.uclm.tfg.priorizacion.ranking;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.VulnerabilityManagementMode;
 import es.uclm.tfg.priorizacion.risk.CveInComponent;
 import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
+import es.uclm.tfg.priorizacion.risk.RiskResult;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.Component;
 
@@ -56,26 +58,21 @@ public class MarismaRiskStrategy implements PrioritizationStrategy {
 		return "riesgo MARISMA";
 	}
 
+	/** The highest risk of the CVE among the services it reaches, through each component it was found in. */
 	@Override
 	public OptionalDouble score(Candidate candidate) {
-		OptionalDouble highest = OptionalDouble.empty();
-		for (BusinessService service : candidate.services()) {
-			for (Component component : candidate.components()) {
-				if (!service.allComponents().contains(component)) {
-					continue;
-				}
-				CveInComponent found = new CveInComponent(candidate.cve(), component, candidate.exploitation());
-				ServiceControls controls = controlsByService.getOrDefault(service.getCode(), NO_CONTROLS);
-				var risk = engine.risk(found, service, controls);
-				if (risk.isPresent()) {
-					double value = (view == View.PURE ? risk.get().pure() : risk.get().residual()).rescaled();
-					if (highest.isEmpty() || value > highest.getAsDouble()) {
-						highest = OptionalDouble.of(value);
-					}
-				}
-			}
-		}
-		return highest;
+		return candidate.services().stream()
+				.flatMap(service -> candidate.components().stream()
+						.filter(component -> service.allComponents().contains(component))
+						.map(component -> risk(candidate, component, service)))
+				.flatMap(Optional::stream)
+				.mapToDouble(result -> (view == View.PURE ? result.pure() : result.residual()).rescaled())
+				.max();
+	}
+
+	private Optional<RiskResult> risk(Candidate candidate, Component component, BusinessService service) {
+		CveInComponent found = new CveInComponent(candidate.cve(), component, candidate.exploitation());
+		return engine.risk(found, service, controlsByService.getOrDefault(service.getCode(), NO_CONTROLS));
 	}
 
 }
