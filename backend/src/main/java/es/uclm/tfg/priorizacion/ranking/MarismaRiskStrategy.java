@@ -1,0 +1,68 @@
+package es.uclm.tfg.priorizacion.ranking;
+
+import java.util.Map;
+import java.util.OptionalDouble;
+
+import es.uclm.tfg.priorizacion.control.ServiceControls;
+import es.uclm.tfg.priorizacion.control.VulnerabilityManagementMode;
+import es.uclm.tfg.priorizacion.risk.CveInComponent;
+import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
+import es.uclm.tfg.priorizacion.scenario.BusinessService;
+import es.uclm.tfg.priorizacion.scenario.Component;
+
+/**
+ * S3 (riesgo MARISMA): the residual risk of S1-8, rescaled to 1-500. A CVE that reaches several services gets the
+ * highest of its risks (D6, decision 5). It is ordered by the continuous value, not by the level, which would tie
+ * many CVEs.
+ */
+public class MarismaRiskStrategy implements PrioritizationStrategy {
+
+	/** A service nobody has declared controls for: nothing lowers its risk. */
+	private static final ServiceControls NO_CONTROLS = new ServiceControls(Map.of(), 100,
+			VulnerabilityManagementMode.CALCULATED);
+
+	private final MarismaRiskEngine engine;
+	private final Map<String, ServiceControls> controlsByService;
+
+	/**
+	 * @param engine the engine with the parameters of the panel
+	 * @param controlsByService the controls of each service, by service code
+	 */
+	public MarismaRiskStrategy(MarismaRiskEngine engine, Map<String, ServiceControls> controlsByService) {
+		this.engine = engine;
+		this.controlsByService = Map.copyOf(controlsByService);
+	}
+
+	@Override
+	public String id() {
+		return "S3";
+	}
+
+	@Override
+	public String name() {
+		return "riesgo MARISMA";
+	}
+
+	@Override
+	public OptionalDouble score(Candidate candidate) {
+		OptionalDouble highest = OptionalDouble.empty();
+		for (BusinessService service : candidate.services()) {
+			for (Component component : candidate.components()) {
+				if (!service.allComponents().contains(component)) {
+					continue;
+				}
+				CveInComponent found = new CveInComponent(candidate.cve(), component, candidate.exploitation());
+				ServiceControls controls = controlsByService.getOrDefault(service.getCode(), NO_CONTROLS);
+				var risk = engine.risk(found, service, controls);
+				if (risk.isPresent()) {
+					double value = risk.get().residual().rescaled();
+					if (highest.isEmpty() || value > highest.getAsDouble()) {
+						highest = OptionalDouble.of(value);
+					}
+				}
+			}
+		}
+		return highest;
+	}
+
+}
