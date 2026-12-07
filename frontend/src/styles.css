@@ -49,3 +49,40 @@ th {
 
 .filter { display: inline-flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0 1rem; }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  align-items: baseline;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #ddd;
+  padding-bottom: 8px;
+}
+
+nav {
+  display: flex;
+  gap: 16px;
+}
+
+nav a {
+  color: #345;
+  text-decoration: none;
+  padding: 2px 0;
+}
+
+nav a.active {
+  font-weight: 600;
+  border-bottom: 2px solid #345;
+}
+
+footer {
+  margin-top: 32px;
+  border-top: 1px solid #ddd;
+  color: #666;
+  font-size: 13px;
+}
+
+footer p {
+  margin: 6px 0;
+}
+
