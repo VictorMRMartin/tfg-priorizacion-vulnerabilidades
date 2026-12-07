@@ -37,6 +37,17 @@ class RankingTest {
 		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-2000", "CVE-2099-1000");
 	}
 
+	/** Decision 3: if they still tie, the CVE id decides, so the order is always the same. */
+	@Test
+	void finallyTheCveIdDecides() {
+		Candidate second = apacheCve("CVE-2024-0002", "2024-05-01");
+		Candidate first = apacheCve("CVE-2024-0001", "2024-05-01");
+
+		List<RankedCve> ranking = Ranking.of(s1, List.of(second, first));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2024-0001", "CVE-2024-0002");
+	}
+
 	/** A 7.0 CVE in Apache, so it only reaches the web. */
 	private Candidate apacheCve(String id, String published) {
 		return examples.candidate(RankingExamples.cve(id, "7.0", CvssImpact.HIGH, CvssImpact.NONE, CvssImpact.NONE,
