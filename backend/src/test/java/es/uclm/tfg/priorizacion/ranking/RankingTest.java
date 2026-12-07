@@ -6,6 +6,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import es.uclm.tfg.priorizacion.vulnerability.CvssImpact;
+
 /** S1-9: the tie-breakers of RF-16, the same for every strategy. The examples use S1 (gravedad, CVSS). */
 class RankingTest {
 
@@ -22,6 +24,23 @@ class RankingTest {
 
 		assertThat(ranking).extracting(RankedCve::cveId)
 				.containsExactly("CVE-2099-000B", "CVE-2099-000A", "CVE-2099-000E", "CVE-2099-000D");
+	}
+
+	/** Decision 3: with the same score and services, the older CVE goes first: it has been exposed for longer. */
+	@Test
+	void thenTheOlderCveGoesFirst() {
+		Candidate newer = apacheCve("CVE-2099-1000", "2024-05-01");
+		Candidate older = apacheCve("CVE-2099-2000", "2023-05-01");
+
+		List<RankedCve> ranking = Ranking.of(s1, List.of(newer, older));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-2000", "CVE-2099-1000");
+	}
+
+	/** A 7.0 CVE in Apache, so it only reaches the web. */
+	private Candidate apacheCve(String id, String published) {
+		return examples.candidate(RankingExamples.cve(id, "7.0", CvssImpact.HIGH, CvssImpact.NONE, CvssImpact.NONE,
+				published), "0.10", null, examples.apache);
 	}
 
 }
