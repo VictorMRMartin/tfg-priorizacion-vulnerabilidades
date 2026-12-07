@@ -1,5 +1,6 @@
 package es.uclm.tfg.priorizacion.ranking;
 
+import java.math.BigDecimal;
 import java.util.OptionalDouble;
 
 /** S1 (gravedad, CVSS): the CVSS base score, the usual practice the other strategies are compared with. */
@@ -17,7 +18,8 @@ public class SeverityStrategy implements PrioritizationStrategy {
 
 	@Override
 	public OptionalDouble score(Candidate candidate) {
-		return OptionalDouble.of(candidate.cve().getCvssScore().doubleValue());
+		BigDecimal cvss = candidate.cve().getCvssScore();
+		return cvss == null ? OptionalDouble.empty() : OptionalDouble.of(cvss.doubleValue());
 	}
 
 }
