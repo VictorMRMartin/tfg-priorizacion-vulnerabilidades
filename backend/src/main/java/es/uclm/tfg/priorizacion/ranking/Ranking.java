@@ -14,7 +14,8 @@ public final class Ranking {
 		List<Candidate> sorted = candidates.stream()
 				.sorted(Comparator.comparingDouble((Candidate c) -> strategy.score(c).getAsDouble()).reversed()
 						.thenComparing(Comparator.comparingInt((Candidate c) -> c.services().size()).reversed())
-						.thenComparing(c -> c.cve().getPublished()))
+						.thenComparing(c -> c.cve().getPublished())
+						.thenComparing(c -> c.cve().getId()))
 				.toList();
 		List<RankedCve> ranking = new ArrayList<>();
 		for (Candidate candidate : sorted) {
