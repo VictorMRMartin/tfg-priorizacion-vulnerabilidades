@@ -1,6 +1,5 @@
 package es.uclm.tfg.priorizacion.ranking;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -25,21 +24,21 @@ public final class Candidates {
 
 	/**
 	 * Each CVE published before T once (decisions 1 and 6), with the components it was found in, the services that
-	 * use them, its EPSS of day T and the day it entered KEV.
+	 * use them, its last EPSS up to day T and the day it entered KEV.
 	 *
 	 * @param services the services of the scenario
 	 * @param findings the CVEs found in its components
-	 * @param epss EPSS scores of the CVEs; only the ones of day T count
+	 * @param epss EPSS scores of the CVEs; for each CVE the last one up to T counts, a later one never does
 	 * @param kev the KEV catalogue
 	 * @param referenceDate T
 	 */
 	public static List<Candidate> of(List<BusinessService> services, List<Finding> findings, List<EpssScore> epss,
 			List<KevEntry> kev, LocalDate referenceDate) {
 		Instant startOfT = referenceDate.atStartOfDay().toInstant(ZoneOffset.UTC);
-		Map<String, BigDecimal> epssOnT = new LinkedHashMap<>();
+		Map<String, EpssScore> lastEpss = new LinkedHashMap<>();
 		for (EpssScore score : epss) {
-			if (score.getId().scoreDate().equals(referenceDate)) {
-				epssOnT.put(score.getId().cveId(), score.getEpss());
+			if (!score.getId().scoreDate().isAfter(referenceDate)) {
+				lastEpss.merge(score.getId().cveId(), score, Candidates::later);
 			}
 		}
 		Map<String, LocalDate> inKevSince = new LinkedHashMap<>();
@@ -67,11 +66,16 @@ public final class Candidates {
 			List<BusinessService> reached = services.stream()
 					.filter(s -> s.allComponents().stream().anyMatch(found::contains))
 					.toList();
-			Exploitation exploitation = new Exploitation(epssOnT.get(cve.getId()),
+			EpssScore score = lastEpss.get(cve.getId());
+			Exploitation exploitation = new Exploitation(score == null ? null : score.getEpss(),
 					inKevSince.getOrDefault(cve.getId(), cve.getCisaExploitAdd()));
 			candidates.add(new Candidate(cve, exploitation, found, reached));
 		}
 		return candidates;
+	}
+
+	private static EpssScore later(EpssScore kept, EpssScore other) {
+		return other.getId().scoreDate().isAfter(kept.getId().scoreDate()) ? other : kept;
 	}
 
 }
