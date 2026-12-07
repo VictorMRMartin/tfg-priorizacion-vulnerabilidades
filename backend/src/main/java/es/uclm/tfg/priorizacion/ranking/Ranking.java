@@ -8,21 +8,25 @@ import java.util.OptionalDouble;
 /** Orders the CVEs of a scenario with one strategy (S1-9). */
 public final class Ranking {
 
+	/** RF-16, the same for every strategy: more services reached first, then the older CVE, then by id. */
+	static final Comparator<Candidate> TIE_BREAKERS = Comparator
+			.comparingInt((Candidate c) -> c.services().size()).reversed()
+			.thenComparing(c -> c.cve().getPublished())
+			.thenComparing(c -> c.cve().getId());
+
 	private Ranking() {
 	}
 
 	/**
-	 * The CVEs from the highest score to the lowest, then the ones the strategy cannot score (decision 4). Ties are
-	 * broken as RF-16 says: more services reached, then older, then by id.
+	 * The CVEs from the highest score to the lowest, then the ones the strategy cannot score (decision 4), each
+	 * group with the tie-breakers of RF-16.
 	 */
 	public static List<RankedCve> of(PrioritizationStrategy strategy, List<Candidate> candidates) {
 		List<Scored> sorted = candidates.stream()
 				.map(c -> new Scored(c, strategy.score(c)))
 				.sorted(Comparator.comparing((Scored s) -> s.score().isEmpty())
 						.thenComparing(Comparator.comparingDouble((Scored s) -> s.score().orElse(0)).reversed())
-						.thenComparing(Comparator.comparingInt((Scored s) -> s.candidate().services().size()).reversed())
-						.thenComparing(s -> s.candidate().cve().getPublished())
-						.thenComparing(s -> s.candidate().cve().getId()))
+						.thenComparing(Scored::candidate, TIE_BREAKERS))
 				.toList();
 		List<RankedCve> ranking = new ArrayList<>();
 		for (Scored scored : sorted) {
