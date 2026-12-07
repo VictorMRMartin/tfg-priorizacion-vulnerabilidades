@@ -1,0 +1,278 @@
+<section class="toolbar">
+  <label>
+    Escenario
+    <select (change)="changeScenario($any($event.target).value)">
+      @for (s of scenarios(); track s.code) {
+        <option [value]="s.code" [selected]="s.code === scenario()">{{ s.code }} (T = {{ s.referenceDate }})</option>
+      }
+    </select>
+  </label>
+  <label>
+    Fecha T
+    <input type="date" [value]="ranking()?.referenceDate ?? ''" (change)="setDate($any($event.target).value)" />
+  </label>
+  <button type="button" (click)="reset()">Valores por defecto</button>
+  @if (loading()) {
+    <span class="hint">Calculando…</span>
+  }
+</section>
+
+<div class="layout">
+  <aside class="params">
+    <fieldset>
+      <legend>Estrategia</legend>
+      @for (s of strategies; track s.id) {
+        <label class="option">
+          <input type="radio" name="strategy" [checked]="params().strategy === s.id" (change)="set('strategy', s.id)" />
+          <b>{{ s.id }}</b> ({{ s.name }})
+        </label>
+      }
+      <p class="hint">{{ currentStrategy().hint }}</p>
+    </fieldset>
+
+    <fieldset [disabled]="!isS3()">
+      <legend>Parámetros de S3 (riesgo MARISMA)</legend>
+      @if (!isS3()) {
+        <p class="hint">Elige S3 para usarlos.</p>
+      }
+      <label class="field">
+        Riesgo
+        <select (change)="set('risk', $any($event.target).value)">
+          <option value="RESIDUAL" [selected]="params().risk === 'RESIDUAL'">Residual (con los controles)</option>
+          <option value="PURE" [selected]="params().risk === 'PURE'">Puro (sin controles)</option>
+        </select>
+      </label>
+      <label class="field">
+        Control 8.8
+        <select (change)="set('mode', $any($event.target).value)">
+          <option value="CALCULATED" [selected]="params().mode === 'CALCULATED'">Calculado con las CVE abiertas</option>
+          <option value="DECLARED" [selected]="params().mode === 'DECLARED'">Declarado por el responsable</option>
+        </select>
+      </label>
+      <label class="field">
+        Impacto
+        <select (change)="set('aggregation', $any($event.target).value)">
+          <option value="MAX" [selected]="params().aggregation === 'MAX'">La peor dimensión (máximo)</option>
+          <option value="WEIGHTED_SUM" [selected]="params().aggregation === 'WEIGHTED_SUM'">
+            Suma ponderada de C, I y D
+          </option>
+        </select>
+      </label>
+      <div class="weights" [class.off]="params().aggregation !== 'WEIGHTED_SUM'">
+        <span>Pesos</span>
+        <label>C <input type="number" min="0" max="5" step="0.5" [value]="params().weightC"
+            [disabled]="params().aggregation !== 'WEIGHTED_SUM'"
+            (change)="setNumber('weightC', $any($event.target).value, 0, 5)" /></label>
+        <label>I <input type="number" min="0" max="5" step="0.5" [value]="params().weightI"
+            [disabled]="params().aggregation !== 'WEIGHTED_SUM'"
+            (change)="setNumber('weightI', $any($event.target).value, 0, 5)" /></label>
+        <label>D <input type="number" min="0" max="5" step="0.5" [value]="params().weightA"
+            [disabled]="params().aggregation !== 'WEIGHTED_SUM'"
+            (change)="setNumber('weightA', $any($event.target).value, 0, 5)" /></label>
+      </div>
+
+      <p class="sub">Exposición: factor de cada zona</p>
+      <label class="slider">
+        <span>DMZ / Internet</span>
+        <input type="range" min="0" max="1" step="0.05" [value]="params().exposureDmz"
+          (input)="setNumber('exposureDmz', $any($event.target).value, 0, 1)" />
+        <output>{{ params().exposureDmz | number: '1.2-2' }}</output>
+      </label>
+      <label class="slider">
+        <span>LAN</span>
+        <input type="range" min="0" max="1" step="0.05" [value]="params().exposureLan"
+          (input)="setNumber('exposureLan', $any($event.target).value, 0, 1)" />
+        <output>{{ params().exposureLan | number: '1.2-2' }}</output>
+      </label>
+      <label class="slider">
+        <span>Aislado</span>
+        <input type="range" min="0" max="1" step="0.05" [value]="params().exposureIsolated"
+          (input)="setNumber('exposureIsolated', $any($event.target).value, 0, 1)" />
+        <output>{{ params().exposureIsolated | number: '1.2-2' }}</output>
+      </label>
+    </fieldset>
+
+    <fieldset [disabled]="!isS3()">
+      <legend>Nivel objetivo</legend>
+      <label class="slider">
+        <span>Hasta el nivel</span>
+        <input type="range" min="1" max="10" step="1" [value]="targetLevel()"
+          (input)="targetLevel.set(+$any($event.target).value)" />
+        <output>{{ targetLevel() }}</output>
+      </label>
+      <p class="hint">El riesgo que se acepta. MARISMA reparte el riesgo de 1 a 500 en 10 niveles.</p>
+    </fieldset>
+  </aside>
+
+  <main class="results">
+    @if (ranking(); as r) {
+      <h2>{{ r.strategy }} ({{ r.strategyName }}) · T = {{ r.referenceDate }}</h2>
+      @if (isS3()) {
+        <p class="summary" [class.alert]="aboveTarget() > 0">
+          <b>{{ aboveTarget() }}</b> de {{ rows().length }} CVE por encima del nivel objetivo {{ targetLevel() }}
+        </p>
+      }
+    }
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+    <div class="table-wrap">
+      <table class="ranking">
+        <thead>
+          <tr>
+            <th title="Puestos que ha subido o bajado con el último cambio">Cambio</th>
+            <th class="num">#</th>
+            <th>CVE</th>
+            <th class="num">Puntuación</th>
+            @if (isS3()) {
+              <th class="num">Nivel</th>
+            }
+            <th class="num">CVSS</th>
+            <th class="num">EPSS</th>
+            <th>KEV</th>
+            <th>Servicios</th>
+            <th>Publicada</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.cve) {
+            <tr [class.above]="isS3() && (row.level ?? 0) > targetLevel()" [class.nodata]="row.noData">
+              <td class="move">
+                @let move = moveOf(row.cve);
+                @if (move === 'new') {
+                  <span class="new">nueva</span>
+                } @else if (move !== undefined && move > 0) {
+                  <span class="up">▲ {{ move }}</span>
+                } @else if (move !== undefined && move < 0) {
+                  <span class="down">▼ {{ -move }}</span>
+                }
+              </td>
+              <td class="num">{{ row.position }}</td>
+              <td>
+                <a [href]="'https://nvd.nist.gov/vuln/detail/' + row.cve" target="_blank" rel="noopener">{{ row.cve }}</a>
+              </td>
+              <td class="num">
+                @if (row.noData) {
+                  <span class="hint">sin datos</span>
+                } @else {
+                  {{ row.score | number: (params().strategy === 'S2' ? '1.3-3' : '1.1-1') }}
+                }
+              </td>
+              @if (isS3()) {
+                <td class="num">{{ row.level ?? '' }}</td>
+              }
+              <td class="num">{{ row.cvss ?? '-' }}</td>
+              <td class="num">{{ row.epss == null ? '-' : (row.epss * 100 | number: '1.2-2') + ' %' }}</td>
+              <td>
+                @if (row.inKevSince) {
+                  <span class="kev">KEV {{ row.inKevSince }}</span>
+                }
+              </td>
+              <td>
+                @for (code of row.services; track code) {
+                  <span class="tag" [title]="serviceNames().get(code) ?? ''">{{ code }}</span>
+                }
+              </td>
+              <td>{{ row.published.substring(0, 10) }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="10">Sin CVE. ¿Está arrancado el backend y tiene datos el escenario?</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<section class="editors">
+  <div>
+    <h2>Valor de los servicios</h2>
+    <p class="hint">Se guarda en el escenario. C, I y D de MB a MA (MAGERIT) y la zona donde está el servicio.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Servicio</th>
+          <th>C</th>
+          <th>I</th>
+          <th>D</th>
+          <th>Zona</th>
+          <th>Criticidad</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of services(); track s.code) {
+          <tr>
+            <td><b>{{ s.code }}</b> {{ s.name }}</td>
+            <td>
+              <select (change)="revalue(s, 'confidentiality', $any($event.target).value)">
+                @for (l of levels; track l.value) {
+                  <option [value]="l.value" [selected]="s.confidentiality === l.value">{{ l.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <select (change)="revalue(s, 'integrity', $any($event.target).value)">
+                @for (l of levels; track l.value) {
+                  <option [value]="l.value" [selected]="s.integrity === l.value">{{ l.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <select (change)="revalue(s, 'availability', $any($event.target).value)">
+                @for (l of levels; track l.value) {
+                  <option [value]="l.value" [selected]="s.availability === l.value">{{ l.label }}</option>
+                }
+              </select>
+            </td>
+            <td>
+              <select (change)="revalue(s, 'exposure', $any($event.target).value)">
+                @for (e of exposures; track e.value) {
+                  <option [value]="e.value" [selected]="s.exposure === e.value">{{ e.label }}</option>
+                }
+              </select>
+            </td>
+            <td>{{ criticalities[s.criticality] ?? s.criticality }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <h2>Cobertura de los controles (%)</h2>
+    <p class="hint">
+      Se guarda en el escenario. «Cuenta» es lo que baja el riesgo. Con 8.8 calculado, su cobertura sale de las CVE
+      abiertas y se muestra, pero no baja el riesgo.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Servicio</th>
+          @for (c of controls()[0]?.controls ?? []; track c.control) {
+            <th [title]="controlTitle(c.control)">{{ c.code }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of controls(); track row.service) {
+          <tr>
+            <td><b>{{ row.service }}</b> {{ row.name }}</td>
+            @for (c of row.controls; track c.control) {
+              <td class="coverage">
+                <input type="number" min="0" max="100" step="5" [value]="c.declared"
+                  [disabled]="c.control === 'VULNERABILITY_MANAGEMENT' && params().mode === 'CALCULATED'"
+                  (change)="declare(row.service, c.control, $any($event.target).value)" />
+                @if (c.calculated != null) {
+                  <small>calculado {{ c.calculated }} %</small>
+                }
+                <small class="effective" [class.zero]="c.effective === 0">cuenta {{ c.effective }} %</small>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

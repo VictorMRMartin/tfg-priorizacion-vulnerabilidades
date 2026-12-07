@@ -1,0 +1,182 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.toolbar label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.params fieldset {
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  margin: 0 0 12px;
+  padding: 8px 12px 12px;
+}
+
+.params fieldset:disabled {
+  opacity: 0.55;
+}
+
+.params legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.option,
+.field {
+  display: block;
+  margin: 6px 0;
+}
+
+.field select {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+}
+
+.weights {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.weights.off {
+  opacity: 0.5;
+}
+
+.weights input {
+  width: 48px;
+}
+
+.sub {
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 96px 1fr 40px;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.slider output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.results h2 {
+  margin: 0 0 6px;
+}
+
+.summary {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #e5f4e4;
+}
+
+.summary.alert {
+  background: #fbebeb;
+}
+
+.error {
+  color: #a11;
+}
+
+.table-wrap {
+  max-height: 65vh;
+  overflow: auto;
+  border: 1px solid #eee;
+}
+
+.table-wrap table {
+  margin: 0;
+  width: 100%;
+}
+
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+tr.above td {
+  background: #fdf1f1;
+}
+
+tr.nodata td {
+  color: #888;
+}
+
+.move {
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.up {
+  color: #1a7f37;
+}
+
+.down {
+  color: #b42318;
+}
+
+.new {
+  color: #8a5a00;
+}
+
+.tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e7f1fb;
+  font-size: 12px;
+}
+
+.editors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.coverage input {
+  width: 56px;
+}
+
+.coverage small {
+  display: block;
+  color: #666;
+}
+
+.coverage small.effective {
+  color: #1a7f37;
+}
+
+.coverage small.effective.zero {
+  color: #999;
+}
+
+@media (max-width: 1100px) {
+  .layout,
+  .editors {
+    grid-template-columns: 1fr;
+  }
+}
