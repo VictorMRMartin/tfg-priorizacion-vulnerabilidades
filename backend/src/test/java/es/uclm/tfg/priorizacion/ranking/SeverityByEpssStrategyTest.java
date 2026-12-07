@@ -24,4 +24,16 @@ class SeverityByEpssStrategyTest {
 		assertThat(s2.name()).isEqualTo("CVSS × EPSS");
 	}
 
+	/** Decision 4: without EPSS the probability is 0, so E scores 0: behind A (0.196) and ahead of F (no CVSS). */
+	@Test
+	void withoutEpssTheProbabilityIs0() {
+		Candidate eWithoutEpss = examples.candidate(examples.e().cve(), null, null, examples.ubuntu);
+
+		List<RankedCve> ranking = Ranking.of(s2, List.of(examples.f(), eWithoutEpss, examples.a()));
+
+		assertThat(ranking).extracting(RankedCve::cveId)
+				.containsExactly("CVE-2099-000A", "CVE-2099-000E", "CVE-2099-000F");
+		assertThat(ranking.get(1).score()).isZero();
+	}
+
 }
