@@ -33,6 +33,7 @@ import es.uclm.tfg.priorizacion.vulnerability.Finding;
 import es.uclm.tfg.priorizacion.vulnerability.FindingRepository;
 import es.uclm.tfg.priorizacion.vulnerability.KevEntry;
 import es.uclm.tfg.priorizacion.vulnerability.KevEntryRepository;
+import jakarta.persistence.EntityManager;
 
 /**
  * S1-9 acceptance: GET /api/ranking with the strategy and its parameters, on the example scenario of
@@ -68,6 +69,9 @@ class RankingControllerTest {
 	@Autowired
 	private KevEntryRepository kevRepository;
 
+	@Autowired
+	private EntityManager entityManager;
+
 	private Scenario scenario;
 
 	@BeforeEach
@@ -86,6 +90,10 @@ class RankingControllerTest {
 				new BigDecimal("0.99"), "v2025.03.14"));
 		kevRepository.saveAndFlush(new KevEntry("CVE-2099-000C", LocalDate.of(2025, 9, 1), "OpenBSD", "OpenSSH",
 				"Invented for the tests", LocalDate.of(2025, 9, 22), "Unknown"));
+		// Forget the saved objects, so the API reads everything back from the database as it does outside the tests
+		// (a component then comes once as a lazy proxy and once as itself)
+		entityManager.flush();
+		entityManager.clear();
 	}
 
 	/** Acceptance criterion: the strategy is a parameter and the CVEs come back in its order. */

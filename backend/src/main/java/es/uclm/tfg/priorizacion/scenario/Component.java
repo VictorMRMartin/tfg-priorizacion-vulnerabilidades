@@ -135,4 +135,22 @@ public class Component {
 		return webApplication;
 	}
 
+	/**
+	 * The same component if it has the same id, even when one of the two is a lazy proxy, as happens when a finding
+	 * and a service bring it from the database separately. Not saved yet (no id): only itself.
+	 */
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) {
+			return true;
+		}
+		return other instanceof Component that && getId() != null && getId().equals(that.getId());
+	}
+
+	/** The same for every component, so it does not change when the component is saved and gets its id. */
+	@Override
+	public int hashCode() {
+		return Component.class.hashCode();
+	}
+
 }
