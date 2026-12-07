@@ -5,7 +5,7 @@ import java.util.OptionalDouble;
 
 /**
  * S2 (CVSS × EPSS): the severity of the CVE times the probability that it is exploited in the next 30 days. Without
- * CVSS there is nothing to multiply (decision 4).
+ * CVSS there is nothing to multiply; without EPSS the probability is 0 (decision 4).
  */
 public class SeverityByEpssStrategy implements PrioritizationStrategy {
 
@@ -25,7 +25,8 @@ public class SeverityByEpssStrategy implements PrioritizationStrategy {
 		if (cvss == null) {
 			return OptionalDouble.empty();
 		}
-		return OptionalDouble.of(cvss.multiply(candidate.exploitation().epss()).doubleValue());
+		BigDecimal epss = candidate.exploitation().epss();
+		return OptionalDouble.of(epss == null ? 0 : cvss.multiply(epss).doubleValue());
 	}
 
 }
