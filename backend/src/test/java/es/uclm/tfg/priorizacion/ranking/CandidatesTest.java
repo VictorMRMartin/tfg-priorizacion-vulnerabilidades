@@ -68,4 +68,20 @@ class CandidatesTest {
 		assertThat(candidates.get(0).exploitation().epss()).isNull();
 	}
 
+	/** RF-15: with no EPSS loaded for day T, the last one loaded before it counts; a later one never does. */
+	@Test
+	void withoutTheEpssOfDayTTheLastOneBeforeItCounts() {
+		List<EpssScore> epss = List.of(
+				new EpssScore("CVE-2099-000E", T.minusDays(3), new BigDecimal("0.20"), new BigDecimal("0.9"),
+						"v2025.03.14"),
+				new EpssScore("CVE-2099-000E", T.minusDays(10), new BigDecimal("0.05"), new BigDecimal("0.8"),
+						"v2025.03.14"),
+				new EpssScore("CVE-2099-000E", T.plusDays(1), new BigDecimal("0.90"), new BigDecimal("0.99"),
+						"v2025.03.14"));
+
+		List<Candidate> candidates = Candidates.of(examples.scenario.getServices(), findings, epss, List.of(), T);
+
+		assertThat(candidates.get(2).exploitation().epss()).isEqualByComparingTo("0.20");
+	}
+
 }
