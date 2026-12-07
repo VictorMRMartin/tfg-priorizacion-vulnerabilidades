@@ -2,10 +2,12 @@ package es.uclm.tfg.priorizacion.ranking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import es.uclm.tfg.priorizacion.vulnerability.Cve;
 import es.uclm.tfg.priorizacion.vulnerability.CvssImpact;
 
 /** S1-9: the tie-breakers of RF-16, the same for every strategy. The examples use S1 (gravedad, CVSS). */
@@ -46,6 +48,26 @@ class RankingTest {
 		List<RankedCve> ranking = Ranking.of(s1, List.of(second, first));
 
 		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2024-0001", "CVE-2024-0002");
+	}
+
+	/**
+	 * Decision 4: without CVSS there is no severity to order by. F (the firmware, not analysed yet) goes at the end,
+	 * marked as without data, and the ones without data follow the same tie-breakers among themselves: F reaches two
+	 * services, so it goes before another one in Apache, even if that one is older.
+	 */
+	@Test
+	void aCveWithoutTheDataOfTheStrategyGoesAtTheEnd() {
+		Candidate apacheWithoutCvss = examples.candidate(new Cve("CVE-2099-0100",
+				Instant.parse("2023-01-01T00:00:00Z")), "0.90", null, examples.apache);
+
+		List<RankedCve> ranking = Ranking.of(s1,
+				List.of(apacheWithoutCvss, examples.f(), examples.a(), examples.d()));
+
+		assertThat(ranking).extracting(RankedCve::cveId)
+				.containsExactly("CVE-2099-000A", "CVE-2099-000D", "CVE-2099-000F", "CVE-2099-0100");
+		assertThat(ranking).extracting(RankedCve::noData).containsExactly(false, false, true, true);
+		assertThat(ranking.get(2).score()).isNull();
+		assertThat(ranking.get(3).position()).isEqualTo(4);
 	}
 
 	/** A 7.0 CVE in Apache, so it only reaches the web. */
