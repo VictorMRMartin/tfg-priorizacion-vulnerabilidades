@@ -13,7 +13,8 @@ public final class Ranking {
 	public static List<RankedCve> of(PrioritizationStrategy strategy, List<Candidate> candidates) {
 		List<Candidate> sorted = candidates.stream()
 				.sorted(Comparator.comparingDouble((Candidate c) -> strategy.score(c).getAsDouble()).reversed()
-						.thenComparing(Comparator.comparingInt((Candidate c) -> c.services().size()).reversed()))
+						.thenComparing(Comparator.comparingInt((Candidate c) -> c.services().size()).reversed())
+						.thenComparing(c -> c.cve().getPublished()))
 				.toList();
 		List<RankedCve> ranking = new ArrayList<>();
 		for (Candidate candidate : sorted) {
