@@ -17,20 +17,33 @@ import es.uclm.tfg.priorizacion.scenario.Component;
  */
 public class MarismaRiskStrategy implements PrioritizationStrategy {
 
+	/** Which risk orders: the residual one by default, or the pure one (a panel option). */
+	public enum View {
+		RESIDUAL, PURE
+	}
+
 	/** A service nobody has declared controls for: nothing lowers its risk. */
 	private static final ServiceControls NO_CONTROLS = new ServiceControls(Map.of(), 100,
 			VulnerabilityManagementMode.CALCULATED);
 
 	private final MarismaRiskEngine engine;
 	private final Map<String, ServiceControls> controlsByService;
+	private final View view;
+
+	/** Ordered by the residual risk. */
+	public MarismaRiskStrategy(MarismaRiskEngine engine, Map<String, ServiceControls> controlsByService) {
+		this(engine, controlsByService, View.RESIDUAL);
+	}
 
 	/**
 	 * @param engine the engine with the parameters of the panel
 	 * @param controlsByService the controls of each service, by service code
+	 * @param view the residual or the pure risk
 	 */
-	public MarismaRiskStrategy(MarismaRiskEngine engine, Map<String, ServiceControls> controlsByService) {
+	public MarismaRiskStrategy(MarismaRiskEngine engine, Map<String, ServiceControls> controlsByService, View view) {
 		this.engine = engine;
 		this.controlsByService = Map.copyOf(controlsByService);
+		this.view = view;
 	}
 
 	@Override
@@ -55,7 +68,7 @@ public class MarismaRiskStrategy implements PrioritizationStrategy {
 				ServiceControls controls = controlsByService.getOrDefault(service.getCode(), NO_CONTROLS);
 				var risk = engine.risk(found, service, controls);
 				if (risk.isPresent()) {
-					double value = risk.get().residual().rescaled();
+					double value = (view == View.PURE ? risk.get().pure() : risk.get().residual()).rescaled();
 					if (highest.isEmpty() || value > highest.getAsDouble()) {
 						highest = OptionalDouble.of(value);
 					}
