@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-/** S1 (gravedad, CVSS), S2 (CVSS × EPSS), S3 (riesgo MARISMA) or S6 (solo EPSS). */
-export type StrategyId = 'S1' | 'S2' | 'S3' | 'S6';
+/** S1 (gravedad, CVSS), S2 (CVSS × EPSS), S3 (riesgo MARISMA), S4 (SSVC), S5 (BOD 26-04) or S6 (solo EPSS). */
+export type StrategyId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
 export type RiskView = 'RESIDUAL' | 'PURE';
 export type VulnerabilityManagementMode = 'CALCULATED' | 'DECLARED';
 export type Aggregation = 'MAX' | 'WEIGHTED_SUM';
@@ -62,6 +62,10 @@ export interface RankedRow {
   score: number | null;
   /** Only with S3: the MARISMA level, 1 to 10 */
   level: number | null;
+  /** Only with S4 and S5: CISA's action ("Act") or the BOD 26-04 deadline ("14 días") */
+  label: string | null;
+  /** Only with S4 and S5: NVD lacked CISA's points and they were approximated from KEV and the CVSS */
+  approximated: boolean;
   noData: boolean;
   services: string[];
   cvss: number | null;

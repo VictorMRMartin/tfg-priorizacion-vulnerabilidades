@@ -78,16 +78,37 @@ export class PanelPage {
         'controles), de 1 a 500. Una CVE en varios servicios cuenta con el mayor.',
     },
     {
+      id: 'S4',
+      name: 'SSVC',
+      hint:
+        'El árbol de decisión de CISA: la explotación (activa si está en KEV), si es automatizable, el impacto ' +
+        'técnico y la misión y bienestar (el valor del servicio más valioso) dan Track, Track*, Attend o Act. ' +
+        'Dentro de cada acción, por EPSS. «aprox.»: NVD no trae los puntos de CISA y salen de KEV y del CVSS.',
+    },
+    {
+      id: 'S5',
+      name: 'BOD 26-04',
+      hint:
+        'La tabla 1 de la directiva BOD 26-04 de CISA: si está expuesta a Internet (algún servicio en la DMZ), si ' +
+        'está en KEV, si es automatizable y su impacto técnico dan el plazo, de «3 días y triaje forense» a «en la ' +
+        'próxima actualización». Dentro de cada plazo, por EPSS. «aprox.» como en S4.',
+    },
+    {
       id: 'S6',
       name: 'solo EPSS',
       hint: 'Solo la probabilidad de que la CVE se explote en 30 días, sin su gravedad: compárala con S2 para ver cuánto aporta el CVSS.',
     },
   ];
-  /** How many decimals the score of each strategy shows: CVSS and MARISMA risk with 1, the products and EPSS with more. */
+  /**
+   * How many decimals the score of each strategy shows: CVSS and MARISMA risk with 1, the products and EPSS with more.
+   * S4 and S5 show their action or deadline instead; the number is only in its title.
+   */
   protected readonly scoreFormat: Record<StrategyId, string> = {
     S1: '1.1-1',
     S2: '1.3-3',
     S3: '1.1-1',
+    S4: '1.2-5',
+    S5: '1.2-5',
     S6: '1.3-5',
   };
   protected readonly levels: { value: MageritLevel; label: string }[] = [
@@ -130,6 +151,10 @@ export class PanelPage {
   protected readonly controls = signal<ServiceControlsView[]>([]);
 
   protected readonly isS3 = computed(() => this.params().strategy === 'S3');
+  /** S4 shows CISA's action and S5 the BOD 26-04 deadline instead of a number. */
+  protected readonly scoreHeader = computed(() =>
+    ({ S4: 'Acción', S5: 'Plazo' })[this.params().strategy as 'S4' | 'S5'] ?? 'Puntuación',
+  );
   protected readonly currentStrategy = computed(
     () => this.strategies.find((s) => s.id === this.params().strategy) ?? this.strategies[0],
   );

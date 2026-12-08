@@ -29,12 +29,14 @@ const NAMES: Record<StrategyId, string> = {
   S1: 'gravedad, CVSS',
   S2: 'CVSS × EPSS',
   S3: 'riesgo MARISMA',
+  S4: 'SSVC',
+  S5: 'BOD 26-04',
   S6: 'solo EPSS',
 };
 
 /**
  * S1-18 Vulnerabilidades: the CVEs of the catalogue published before T with their CVSS, EPSS and KEV on day T, and
- * the place each strategy gives them with its parameters by default, to compare S1, S2, S3 and S6 side by side.
+ * the place each strategy gives them with its parameters by default, to compare S1 to S6 side by side.
  * Redoes the findings table of sprint 0. ?componente=C0001 shows only the CVEs of that component.
  */
 @Component({
@@ -57,8 +59,8 @@ const NAMES: Record<StrategyId, string> = {
   template: `
     <h2>Vulnerabilidades de «{{ state.current()?.name ?? state.code() }}»</h2>
     <p class="hint">
-      Cada CVE una vez, con lo que se sabía de ella el día T ({{ state.current()?.referenceDate }}). Las columnas S1, S2,
-      S3 y S6 son el puesto que le da cada estrategia con sus parámetros por defecto; «Diferencia» es lo lejos que la
+      Cada CVE una vez, con lo que se sabía de ella el día T ({{ state.current()?.referenceDate }}). Las columnas S1 a
+      S6 son el puesto que le da cada estrategia con sus parámetros por defecto; «Diferencia» es lo lejos que la
       ponen la que más y la que menos. Pulsa una CVE para ver de dónde sale.
     </p>
 
@@ -145,7 +147,9 @@ const NAMES: Record<StrategyId, string> = {
               @let placing = comparison()?.byCve?.get(r.cve)?.[s];
               @if (placing) {
                 <span [class.top]="placing.position <= 10" [class.nodata]="placing.noData"
-                  [title]="placing.noData ? 'Sin datos para ' + s : 'Puntuación ' + (placing.score | number: '1.0-3')">
+                  [title]="placing.noData ? 'Sin datos para ' + s
+                    : placing.label ? placing.label + (placing.approximated ? ' (aprox.)' : '')
+                    : 'Puntuación ' + (placing.score | number: '1.0-3')">
                   {{ placing.position }}</span>
               }
             </td>
@@ -153,7 +157,7 @@ const NAMES: Record<StrategyId, string> = {
         }
         <ng-container matColumnDef="spread">
           <th mat-header-cell *matHeaderCellDef mat-sort-header class="num"
-            title="El puesto más bajo menos el más alto entre S1, S2, S3 y S6">Diferencia</th>
+            title="El puesto más bajo menos el más alto entre las seis estrategias">Diferencia</th>
           <td mat-cell *matCellDef="let r" class="num">{{ spreadOf(r.cve) }}</td>
         </ng-container>
         <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
@@ -248,6 +252,8 @@ export class VulnerabilitiesPage {
       case 'S1':
       case 'S2':
       case 'S3':
+      case 'S4':
+      case 'S5':
       case 'S6':
         return placings?.[column]?.position ?? Number.MAX_SAFE_INTEGER;
       case 'spread':

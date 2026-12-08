@@ -3,8 +3,11 @@ import { Observable, forkJoin, map, shareReplay } from 'rxjs';
 
 import { DEFAULT_PARAMETERS, PanelApi, RankedRow, StrategyId } from '../panel/panel-api';
 
-/** The strategies compared side by side: S1 (gravedad, CVSS), S2 (CVSS × EPSS), S3 (riesgo MARISMA), S6 (solo EPSS). */
-export const COMPARED: StrategyId[] = ['S1', 'S2', 'S3', 'S6'];
+/**
+ * The strategies compared side by side: S1 (gravedad, CVSS), S2 (CVSS × EPSS), S3 (riesgo MARISMA), S4 (SSVC),
+ * S5 (BOD 26-04) and S6 (solo EPSS).
+ */
+export const COMPARED: StrategyId[] = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6'];
 
 /** Where each strategy puts one CVE. */
 export type Placings = Partial<Record<StrategyId, RankedRow>>;
@@ -17,8 +20,8 @@ export interface Comparison {
 }
 
 /**
- * Asks the backend for the order of a catalogue with S1, S2, S3 and S6 at once and keeps it, so the pages can show
- * where each strategy puts each CVE. The panel forgets it when it saves a change that moves S3.
+ * Asks the backend for the order of a catalogue with S1 to S6 at once and keeps it, so the pages can show where each
+ * strategy puts each CVE. The panel forgets it when it saves a change that moves S3, S4 or S5.
  */
 @Injectable({ providedIn: 'root' })
 export class StrategyComparison {

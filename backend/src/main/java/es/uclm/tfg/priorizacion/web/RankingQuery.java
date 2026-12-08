@@ -22,6 +22,7 @@ import es.uclm.tfg.priorizacion.control.ControlCoverage;
 import es.uclm.tfg.priorizacion.control.ControlCoverageRepository;
 import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.VulnerabilityManagementMode;
+import es.uclm.tfg.priorizacion.ranking.Bod2604Strategy;
 import es.uclm.tfg.priorizacion.ranking.Candidate;
 import es.uclm.tfg.priorizacion.ranking.Candidates;
 import es.uclm.tfg.priorizacion.ranking.EpssOnlyStrategy;
@@ -30,6 +31,7 @@ import es.uclm.tfg.priorizacion.ranking.PrioritizationStrategy;
 import es.uclm.tfg.priorizacion.ranking.Ranking;
 import es.uclm.tfg.priorizacion.ranking.SeverityByEpssStrategy;
 import es.uclm.tfg.priorizacion.ranking.SeverityStrategy;
+import es.uclm.tfg.priorizacion.ranking.SsvcStrategy;
 import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
 import es.uclm.tfg.priorizacion.risk.RiskParameters;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
@@ -70,7 +72,7 @@ public class RankingQuery {
 	}
 
 	/**
-	 * @param strategyId S1, S2, S3 or S6
+	 * @param strategyId S1 to S6
 	 * @param date T; the reference date of the scenario if null
 	 * @param s3 the parameters of S3; only used with S3
 	 * @throws ResponseStatusException 404 if the scenario does not exist, 400 for an unknown strategy or without T
@@ -92,9 +94,8 @@ public class RankingQuery {
 		PrioritizationStrategy strategy = strategy(strategyId, referenceDate, s3, scenarioCode, services, findings);
 
 		Map<String, Candidate> byId = candidates.stream().collect(toMap(c -> c.cve().getId(), Function.identity()));
-		boolean marismaScale = strategy instanceof MarismaRiskStrategy;
 		List<RankingView.Row> rows = Ranking.of(strategy, candidates).stream()
-				.map(ranked -> RankingView.Row.of(ranked, byId.get(ranked.cveId()), marismaScale))
+				.map(ranked -> RankingView.Row.of(ranked, byId.get(ranked.cveId()), strategy))
 				.toList();
 		return new RankingView(scenarioCode, strategy.id(), strategy.name(), referenceDate, rows);
 	}
@@ -106,9 +107,11 @@ public class RankingQuery {
 			case "S2" -> new SeverityByEpssStrategy();
 			case "S3" -> new MarismaRiskStrategy(new MarismaRiskEngine(s3.riskParameters(referenceDate)),
 					controls(scenarioCode, services, findings, s3.mode()), s3.view());
+			case "S4" -> new SsvcStrategy(referenceDate);
+			case "S5" -> new Bod2604Strategy(referenceDate);
 			case "S6" -> new EpssOnlyStrategy();
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					"Unknown strategy '" + id + "' (S1, S2, S3 or S6)");
+					"Unknown strategy '" + id + "' (S1 to S6)");
 		};
 	}
 

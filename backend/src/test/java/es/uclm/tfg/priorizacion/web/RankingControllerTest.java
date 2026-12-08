@@ -140,7 +140,44 @@ class RankingControllerTest {
 						"CVE-2099-000C", "CVE-2099-000E", "CVE-2099-000B", "CVE-2099-000F", "CVE-2099-000A")))
 				.andExpect(jsonPath("$.cves[0].score").value(0.5))
 				.andExpect(jsonPath("$.cves[4].noData").value(false))
-				.andExpect(jsonPath("$.cves[0].level").doesNotExist());
+				.andExpect(jsonPath("$.cves[0].level").doesNotExist())
+				.andExpect(jsonPath("$.cves[0].label").doesNotExist())
+				.andExpect(jsonPath("$.cves[0].approximated").value(false));
+	}
+
+	/**
+	 * S1-11: S4 gives CISA's action as the label and marks the CVEs whose points were approximated (all of them here).
+	 * F, without CVSS or points, has no data, no label and no mark.
+	 */
+	@Test
+	void s4GivesCisasActionAndMarksTheApproximation() throws Exception {
+		mvc.perform(get("/api/ranking").param("scenario", CODE).param("strategy", "S4"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.strategy").value("S4"))
+				.andExpect(jsonPath("$.strategyName").value("SSVC"))
+				.andExpect(jsonPath("$.cves[*].cve").value(contains("CVE-2099-000C",
+						"CVE-2099-000D", "CVE-2099-000E", "CVE-2099-000B", "CVE-2099-000A", "CVE-2099-000F")))
+				.andExpect(jsonPath("$.cves[0].label").value("Act"))
+				.andExpect(jsonPath("$.cves[0].approximated").value(true))
+				.andExpect(jsonPath("$.cves[1].label").value("Attend"))
+				.andExpect(jsonPath("$.cves[5].noData").value(true))
+				.andExpect(jsonPath("$.cves[5].label").doesNotExist())
+				.andExpect(jsonPath("$.cves[5].approximated").value(false));
+	}
+
+	/** S1-13: S5 gives the deadline of BOD 26-04 as the label; both services are in the DMZ, so all are exposed. */
+	@Test
+	void s5GivesTheDeadlineOfBod2604() throws Exception {
+		mvc.perform(get("/api/ranking").param("scenario", CODE).param("strategy", "S5"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.strategy").value("S5"))
+				.andExpect(jsonPath("$.strategyName").value("BOD 26-04"))
+				.andExpect(jsonPath("$.cves[*].cve").value(contains("CVE-2099-000C",
+						"CVE-2099-000B", "CVE-2099-000A", "CVE-2099-000D", "CVE-2099-000E", "CVE-2099-000F")))
+				.andExpect(jsonPath("$.cves[0].label").value("3 días y triaje forense"))
+				.andExpect(jsonPath("$.cves[1].label").value("3 días"))
+				.andExpect(jsonPath("$.cves[3].label").value("14 días"))
+				.andExpect(jsonPath("$.cves[0].approximated").value(true));
 	}
 
 	/** Acceptance criterion: the parameters of the strategy. With the pure risk, D goes up to second. */

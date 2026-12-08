@@ -149,10 +149,16 @@
           </td>
         </ng-container>
         <ng-container matColumnDef="score">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">Puntuación</th>
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ scoreHeader() }}</th>
           <td mat-cell *matCellDef="let row" class="num">
             @if (row.noData) {
               <span class="hint">sin datos</span>
+            } @else if (row.label) {
+              <span class="decision" [title]="'Puntuación ' + (row.score | number: scoreFormat[params().strategy])">
+                {{ row.label }}</span>
+              @if (row.approximated) {
+                <span class="approx" title="NVD no trae los puntos de CISA: aproximados con KEV y el CVSS">aprox.</span>
+              }
             } @else {
               {{ row.score | number: scoreFormat[params().strategy] }}
             }

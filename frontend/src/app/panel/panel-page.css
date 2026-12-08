@@ -143,6 +143,21 @@ tr.nodata td {
   font-size: 12px;
 }
 
+/* S4 and S5: CISA's action or the BOD 26-04 deadline instead of a number */
+.decision {
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.approx {
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid #c9a227;
+  border-radius: 4px;
+  color: #8a5a00;
+  font-size: 11px;
+}
+
 .editors {
   display: grid;
   grid-template-columns: 1fr 1fr;
