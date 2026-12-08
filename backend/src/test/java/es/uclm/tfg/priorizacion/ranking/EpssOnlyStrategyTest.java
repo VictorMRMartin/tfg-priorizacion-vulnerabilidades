@@ -1,0 +1,27 @@
+package es.uclm.tfg.priorizacion.ranking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/** S1-14: S6 (solo EPSS) orders by the probability that the CVE is exploited in the next 30 days, and nothing else. */
+class EpssOnlyStrategyTest {
+
+	private final RankingExamples examples = new RankingExamples();
+	private final EpssOnlyStrategy s6 = new EpssOnlyStrategy();
+
+	/** D 0.50, C 0.40 and A 0.02: from the highest EPSS to the lowest, whatever their CVSS (A has 9.8). */
+	@Test
+	void s6OrdersByEpss() {
+		List<RankedCve> ranking = Ranking.of(s6, List.of(examples.a(), examples.d(), examples.c()));
+
+		assertThat(ranking).extracting(RankedCve::cveId)
+				.containsExactly("CVE-2099-000D", "CVE-2099-000C", "CVE-2099-000A");
+		assertThat(ranking).extracting(RankedCve::score).containsExactly(0.5, 0.4, 0.02);
+		assertThat(s6.id()).isEqualTo("S6");
+		assertThat(s6.name()).isEqualTo("solo EPSS");
+	}
+
+}
