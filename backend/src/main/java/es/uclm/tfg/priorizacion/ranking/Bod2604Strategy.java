@@ -43,6 +43,12 @@ public class Bod2604Strategy implements PrioritizationStrategy {
 		return deadline(candidate).map(Bod2604Deadline::label).orElse(null);
 	}
 
+	/** As in S4 (SSVC): true if NVD lacks CISA's points for this CVE and they were approximated. */
+	@Override
+	public boolean approximated(Candidate candidate) {
+		return SsvcPoints.of(candidate, referenceDate).map(SsvcPoints::approximated).orElse(false);
+	}
+
 	private Optional<Bod2604Deadline> deadline(Candidate candidate) {
 		return SsvcPoints.of(candidate, referenceDate).map(points -> Bod2604.deadline(exposed(candidate),
 				inKev(candidate), points.automatable(), points.technicalImpact()));
