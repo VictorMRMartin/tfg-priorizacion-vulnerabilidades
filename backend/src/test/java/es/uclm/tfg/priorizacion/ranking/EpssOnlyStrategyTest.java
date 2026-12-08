@@ -24,4 +24,12 @@ class EpssOnlyStrategyTest {
 		assertThat(s6.name()).isEqualTo("solo EPSS");
 	}
 
+	/** RF-16: B and E have the same EPSS (0.10) and reach both services, so the older one, E (2024), goes first. */
+	@Test
+	void aTieIsBrokenAsInRf16() {
+		List<RankedCve> ranking = Ranking.of(s6, List.of(examples.b(), examples.e()));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000E", "CVE-2099-000B");
+	}
+
 }
