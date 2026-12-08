@@ -140,4 +140,21 @@ class SsvcStrategyTest {
 		assertThat(new EpssOnlyStrategy().approximated(examples.a())).isFalse();
 	}
 
+	/**
+	 * F, not analysed by NVD yet, has neither CVSS nor CISA's points: there is nothing to approximate them from, so it
+	 * goes last as "sin datos", as in S1, S2 and S3. With CISA's points it needs no CVSS.
+	 */
+	@Test
+	void withoutCvssOrCisasPointsThereIsNoData() {
+		Candidate fWithPoints = examples.f();
+		fWithPoints.cve().setSsvc(POC, false, PARTIAL);
+
+		List<RankedCve> ranking = Ranking.of(s4, List.of(examples.f(), examples.a()));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000A", "CVE-2099-000F");
+		assertThat(ranking.get(1).noData()).isTrue();
+		assertThat(s4.label(examples.f())).isNull();
+		assertThat(s4.label(fWithPoints)).isEqualTo("Track*");
+	}
+
 }
