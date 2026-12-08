@@ -120,4 +120,14 @@ class Bod2604StrategyTest {
 		assertThat(s5.approximated(withPoints)).isFalse();
 	}
 
+	/** F has neither CVSS nor CISA's points: as in S4 (SSVC), it goes last as "sin datos". */
+	@Test
+	void withoutCvssOrCisasPointsThereIsNoData() {
+		List<RankedCve> ranking = Ranking.of(s5, List.of(examples.f(), examples.a()));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000A", "CVE-2099-000F");
+		assertThat(ranking.get(1).noData()).isTrue();
+		assertThat(s5.label(examples.f())).isNull();
+	}
+
 }
