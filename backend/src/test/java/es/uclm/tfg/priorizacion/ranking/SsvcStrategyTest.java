@@ -123,4 +123,21 @@ class SsvcStrategyTest {
 		assertThat(s4.label(cOnlyAvailability)).isEqualTo("Attend");
 	}
 
+	/**
+	 * The panel marks a CVE when any of CISA's three points was approximated. The strategies that do not use them never
+	 * approximate.
+	 */
+	@Test
+	void theCvesWithApproximatedPointsAreMarked() {
+		Candidate withPoints = examples.a();
+		withPoints.cve().setSsvc(NONE, true, TOTAL);
+		Candidate withoutTheImpact = examples.a();
+		withoutTheImpact.cve().setSsvc(NONE, true, null);
+
+		assertThat(s4.approximated(withPoints)).isFalse();
+		assertThat(s4.approximated(withoutTheImpact)).isTrue();
+		assertThat(s4.approximated(examples.a())).isTrue();
+		assertThat(new EpssOnlyStrategy().approximated(examples.a())).isFalse();
+	}
+
 }
