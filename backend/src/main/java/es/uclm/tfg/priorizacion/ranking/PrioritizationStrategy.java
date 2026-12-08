@@ -22,4 +22,9 @@ public interface PrioritizationStrategy {
 		return null;
 	}
 
+	/** True if some data the strategy needs was missing and it was approximated from other data; the panel marks it. */
+	default boolean approximated(Candidate candidate) {
+		return false;
+	}
+
 }

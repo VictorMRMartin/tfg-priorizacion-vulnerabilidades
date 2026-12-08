@@ -46,6 +46,14 @@ public class SsvcStrategy implements PrioritizationStrategy {
 		return decision(candidate).map(SsvcDecision::label).orElse(null);
 	}
 
+	/** True if NVD lacks any of CISA's three points for this CVE. */
+	@Override
+	public boolean approximated(Candidate candidate) {
+		Cve cve = candidate.cve();
+		return cve.getSsvcExploitation() == null || cve.getSsvcAutomatable() == null
+				|| cve.getSsvcTechnicalImpact() == null;
+	}
+
 	private Optional<SsvcDecision> decision(Candidate candidate) {
 		Cve cve = candidate.cve();
 		boolean automatable = cve.getSsvcAutomatable() != null ? cve.getSsvcAutomatable() : automatableFromCvss(cve);
