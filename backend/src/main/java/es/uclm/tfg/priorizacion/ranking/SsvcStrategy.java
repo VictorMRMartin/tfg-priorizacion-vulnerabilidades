@@ -4,8 +4,11 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
+import es.uclm.tfg.priorizacion.vulnerability.AttackVector;
 import es.uclm.tfg.priorizacion.vulnerability.Cve;
+import es.uclm.tfg.priorizacion.vulnerability.CvssImpact;
 import es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation;
+import es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact;
 
 /**
  * S4 (SSVC): CISA's decision tree with the points CISA gives each CVE in NVD and the value of the services it reaches
@@ -45,21 +48,36 @@ public class SsvcStrategy implements PrioritizationStrategy {
 
 	private Optional<SsvcDecision> decision(Candidate candidate) {
 		Cve cve = candidate.cve();
-		if (cve.getSsvcExploitation() == null || cve.getSsvcAutomatable() == null
-				|| cve.getSsvcTechnicalImpact() == null) {
-			return Optional.empty();
-		}
-		return Optional.of(SsvcTree.decide(exploitation(candidate), cve.getSsvcAutomatable(),
-				cve.getSsvcTechnicalImpact(), MissionWellbeing.of(candidate.services())));
+		boolean automatable = cve.getSsvcAutomatable() != null ? cve.getSsvcAutomatable() : automatableFromCvss(cve);
+		SsvcTechnicalImpact technicalImpact = cve.getSsvcTechnicalImpact() != null ? cve.getSsvcTechnicalImpact()
+				: technicalImpactFromCvss(cve);
+		return Optional.of(SsvcTree.decide(exploitation(candidate), automatable, technicalImpact,
+				MissionWellbeing.of(candidate.services())));
 	}
 
-	/** CISA's point is as of the import; a CVE that was in KEV on day T is actively exploited, whatever it says. */
+	/**
+	 * CISA's point is as of the import; a CVE that was in KEV on day T is actively exploited, whatever it says. Without
+	 * CISA's point and out of KEV, none.
+	 */
 	private SsvcExploitation exploitation(Candidate candidate) {
 		LocalDate inKevSince = candidate.exploitation().inKevSince();
 		if (inKevSince != null && !inKevSince.isAfter(referenceDate)) {
 			return SsvcExploitation.ACTIVE;
 		}
-		return candidate.cve().getSsvcExploitation();
+		SsvcExploitation cisa = candidate.cve().getSsvcExploitation();
+		return cisa != null ? cisa : SsvcExploitation.NONE;
+	}
+
+	/** Without CISA's point: automatable if it is attacked from the network without an account. */
+	private static boolean automatableFromCvss(Cve cve) {
+		return cve.getAttackVector() == AttackVector.NETWORK && cve.getPrivilegesRequired() == CvssImpact.NONE;
+	}
+
+	/** Without CISA's point: total if the attacker gets both confidentiality and integrity (high), partial if not. */
+	private static SsvcTechnicalImpact technicalImpactFromCvss(Cve cve) {
+		return cve.getConfidentialityImpact() == CvssImpact.HIGH && cve.getIntegrityImpact() == CvssImpact.HIGH
+				? SsvcTechnicalImpact.TOTAL
+				: SsvcTechnicalImpact.PARTIAL;
 	}
 
 }
