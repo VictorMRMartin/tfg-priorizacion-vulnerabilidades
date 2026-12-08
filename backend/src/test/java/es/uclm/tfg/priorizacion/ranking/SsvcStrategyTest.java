@@ -71,4 +71,17 @@ class SsvcStrategyTest {
 				.containsExactly("CVE-2099-000D", "CVE-2099-000C");
 	}
 
+	/** The panel shows CISA's action next to each CVE; the strategies that give a number have no label. */
+	@Test
+	void theLabelIsCisasAction() {
+		Candidate a = examples.a();
+		a.cve().setSsvc(ACTIVE, true, TOTAL);
+		Candidate d = examples.d();
+		d.cve().setSsvc(POC, false, PARTIAL);
+
+		assertThat(s4.label(a)).isEqualTo("Act");
+		assertThat(s4.label(d)).isEqualTo("Track*");
+		assertThat(new EpssOnlyStrategy().label(a)).isNull();
+	}
+
 }
