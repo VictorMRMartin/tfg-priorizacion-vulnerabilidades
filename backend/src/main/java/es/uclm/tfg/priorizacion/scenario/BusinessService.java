@@ -1,9 +1,7 @@
 package es.uclm.tfg.priorizacion.scenario;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -89,9 +87,14 @@ public class BusinessService {
 	 * Ubuntu, the firmware and the server), each once, in that order.
 	 */
 	public List<Component> allComponents() {
-		Set<Component> all = new LinkedHashSet<>();
+		List<Component> all = new ArrayList<>();
+		ComponentSet seen = new ComponentSet();
 		for (Component component : components) {
-			all.addAll(component.stack());
+			for (Component layer : component.stack()) {
+				if (seen.add(layer)) {
+					all.add(layer);
+				}
+			}
 		}
 		return List.copyOf(all);
 	}

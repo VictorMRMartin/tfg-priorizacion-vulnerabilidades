@@ -3,6 +3,7 @@ package es.uclm.tfg.priorizacion.scenario;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -117,9 +118,32 @@ public record ScenarioFile(
 
 	/** The services a CVE in this component reaches: those using it or anything that runs on it. */
 	public List<ServiceEntry> servicesOf(String componentCode) {
-		return services.stream()
-				.filter(service -> service.components().stream().anyMatch(c -> stack(c).contains(componentCode)))
-				.toList();
+		return servicesByComponent().getOrDefault(componentCode, List.of());
+	}
+
+	/**
+	 * {@link #servicesOf} for every component at once, by its code, in the order of the services. Each service
+	 * goes down the layers of its components once, so a big catalogue (S1-17: 300 workstations in one service)
+	 * does not repeat it for each of its thousands of findings.
+	 */
+	public Map<String, List<ServiceEntry>> servicesByComponent() {
+		Map<String, String> runsOn = new HashMap<>();
+		Map<String, List<ServiceEntry>> byComponent = new LinkedHashMap<>();
+		for (ComponentEntry component : components) {
+			runsOn.put(component.code(), component.runsOn());
+			byComponent.put(component.code(), new ArrayList<>());
+		}
+		for (ServiceEntry service : services) {
+			Set<String> reached = new HashSet<>();
+			for (String used : service.components()) {
+				String layer = used;
+				while (layer != null && reached.add(layer)) {
+					byComponent.computeIfAbsent(layer, code -> new ArrayList<>()).add(service);
+					layer = runsOn.get(layer);
+				}
+			}
+		}
+		return byComponent;
 	}
 
 	private ScenarioFile fromAssets() {

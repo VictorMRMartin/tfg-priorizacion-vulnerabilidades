@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Map;
 import es.uclm.tfg.priorizacion.risk.Exploitation;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.Component;
+import es.uclm.tfg.priorizacion.scenario.ComponentSet;
 import es.uclm.tfg.priorizacion.vulnerability.Cve;
 import es.uclm.tfg.priorizacion.vulnerability.EpssScore;
 import es.uclm.tfg.priorizacion.vulnerability.Finding;
@@ -48,23 +50,28 @@ public final class Candidates {
 
 		Map<String, Cve> cves = new LinkedHashMap<>();
 		Map<String, List<Component>> components = new LinkedHashMap<>();
+		Map<String, ComponentSet> alreadyFound = new HashMap<>();
 		for (Finding finding : findings) {
 			Cve cve = finding.getCve();
 			if (!cve.getPublished().isBefore(startOfT)) {
 				continue;
 			}
 			cves.putIfAbsent(cve.getId(), cve);
-			List<Component> found = components.computeIfAbsent(cve.getId(), id -> new ArrayList<>());
-			if (!found.contains(finding.getComponent())) {
-				found.add(finding.getComponent());
+			if (alreadyFound.computeIfAbsent(cve.getId(), id -> new ComponentSet()).add(finding.getComponent())) {
+				components.computeIfAbsent(cve.getId(), id -> new ArrayList<>()).add(finding.getComponent());
 			}
+		}
+
+		Map<BusinessService, ComponentSet> layers = new LinkedHashMap<>();
+		for (BusinessService service : services) {
+			layers.put(service, new ComponentSet(service.allComponents()));
 		}
 
 		List<Candidate> candidates = new ArrayList<>();
 		for (Cve cve : cves.values()) {
 			List<Component> found = components.get(cve.getId());
 			List<BusinessService> reached = services.stream()
-					.filter(s -> s.allComponents().stream().anyMatch(found::contains))
+					.filter(s -> found.stream().anyMatch(layers.get(s)::contains))
 					.toList();
 			EpssScore score = lastEpss.get(cve.getId());
 			Exploitation exploitation = new Exploitation(score == null ? null : score.getEpss(),

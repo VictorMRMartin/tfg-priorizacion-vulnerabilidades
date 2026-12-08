@@ -9,7 +9,7 @@ import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.Threat;
 import es.uclm.tfg.priorizacion.risk.RiskResult.Risk;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
-import es.uclm.tfg.priorizacion.scenario.Component;
+import es.uclm.tfg.priorizacion.scenario.ComponentSet;
 
 /**
  * The risk of S3 (MARISMA risk), S1-8: R = 100 x impact x probability x vulnerability, from 0 to 500, following the
@@ -49,7 +49,7 @@ public class MarismaRiskEngine {
 	 * highest of their risks. CVEs of components the service does not use are left out.
 	 */
 	public ServiceRisk serviceRisk(BusinessService service, ServiceControls controls, List<CveInComponent> found) {
-		List<Component> layers = service.allComponents();
+		ComponentSet layers = new ComponentSet(service.allComponents());
 		List<RiskResult> risks = found.stream()
 				.filter(f -> layers.contains(f.component()))
 				.map(f -> risk(f, service, controls))

@@ -77,6 +77,19 @@ class ScenarioFileTest {
 		assertThat(file.servicesOf("C05")).extracting(ServiceEntry::code).containsExactly("S02");
 	}
 
+	/** S1-17: for a big catalogue the services of every component are worked out at once, with the same result. */
+	@Test
+	void theServicesOfEveryComponentAtOnce() {
+		ScenarioFile file = layered().normalized();
+
+		Map<String, List<ServiceEntry>> byComponent = file.servicesByComponent();
+
+		assertThat(byComponent).containsOnlyKeys("C01", "C02", "C03", "C04", "C05");
+		assertThat(byComponent.get("C02")).extracting(ServiceEntry::code).containsExactly("S01", "S02");
+		assertThat(byComponent.get("C04")).extracting(ServiceEntry::code).containsExactly("S01");
+		assertThat(byComponent.get("C05")).extracting(ServiceEntry::code).containsExactly("S02");
+	}
+
 	@Test
 	void aServiceMustUseComponentsOfTheScenario() {
 		ScenarioFile file = file(List.of(service("S01", "C09")), layeredComponents());

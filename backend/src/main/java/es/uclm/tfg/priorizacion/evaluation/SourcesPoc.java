@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Proof of concept of the sources (S0-4), on one scenario file:
  * <ol>
  * <li>read escenario.json (T, the services and the components with their CPE);</li>
- * <li>for each component, NvdClient.findVulnerableCves(cpe), keep CVEs published before T,
+ * <li>for each component, NvdClient.findVulnerableCves(cpe), once per CPE; keep CVEs published before T,
  * CvssSelector picks the score;</li>
  * <li>EPSS of day T for those CVEs;</li>
  * <li>KEV: in the catalog at T (dateAdded &lt;= T) and added after T;</li>
@@ -78,22 +79,9 @@ public class SourcesPoc {
 				scenario.services().size(), scenario.components().size(), scenarioFile.toAbsolutePath().normalize());
 
 		// 2. NVD: CVEs of each component's CPE, keeping those already published at T (00:00 UTC)
-		Instant startOfT = t.atStartOfDay(ZoneOffset.UTC).toInstant();
 		Map<String, Cve> cves = new LinkedHashMap<>();
-		Map<String, List<String>> cveIdsByComponent = new LinkedHashMap<>();
-		for (ScenarioFile.ComponentEntry component : scenario.components()) {
-			List<JsonNode> all = nvdClient.findVulnerableCves(component.cpe());
-			List<String> ids = new ArrayList<>();
-			for (JsonNode node : all) {
-				Cve cve = cveMapper.toCve(node);
-				if (cve.getPublished().isBefore(startOfT)) {
-					cves.putIfAbsent(cve.getId(), cve);
-					ids.add(cve.getId());
-				}
-			}
-			cveIdsByComponent.put(component.code(), ids);
-			log.info("{}: {} CVEs in NVD, {} published before T", component.code(), all.size(), ids.size());
-		}
+		Map<String, List<String>> cveIdsByComponent = findCves(scenario.components(), t, nvdClient::findVulnerableCves,
+				cveMapper, cves);
 
 		// 3. EPSS of day T, only for our CVEs
 		Map<String, EpssScore> epssByCve = epssReader.read(epssReader.download(t), cves::containsKey).stream()
@@ -108,26 +96,58 @@ public class SourcesPoc {
 		store.save(scenario, cves.values(), cveIdsByComponent, kev, List.copyOf(epssByCve.values()));
 
 		// 6. One row per finding -> CSV + summary
+		Map<String, List<ScenarioFile.ServiceEntry>> servicesByComponent = scenario.servicesByComponent();
 		List<PocRow> rows = new ArrayList<>();
 		for (ScenarioFile.ComponentEntry component : scenario.components()) {
+			List<ScenarioFile.ServiceEntry> services = servicesByComponent.get(component.code());
 			for (String cveId : cveIdsByComponent.get(component.code())) {
-				rows.add(row(scenario, component, cves.get(cveId), epssByCve.get(cveId), kevByCve.get(cveId), t));
+				rows.add(row(services, component, cves.get(cveId), epssByCve.get(cveId), kevByCve.get(cveId), t));
 			}
 		}
 		Path csv = properties.dataPath().resolve("out").resolve(scenario.code() + ".csv");
 		PocCsv.write(csv, rows);
 		log.info("Wrote {} rows to {}", rows.size(), csv.toAbsolutePath().normalize());
 
-		printSummary(scenario, rows);
+		printSummary(scenario, servicesByComponent, rows);
+	}
+
+	/**
+	 * The CVEs of each component's CPE in NVD, keeping those already published at T (00:00 UTC). NVD is asked once per
+	 * CPE: the workstations of a generated catalogue (S1-17) share their Windows and their browser.
+	 * @param nvd  the CVEs NVD gives for a CPE
+	 * @param cves filled with every CVE kept, by its id
+	 * @return the ids of the CVEs kept for each component, by the component's code
+	 */
+	static Map<String, List<String>> findCves(List<ScenarioFile.ComponentEntry> components, LocalDate t,
+			Function<String, List<JsonNode>> nvd, NvdCveMapper cveMapper, Map<String, Cve> cves) {
+		Instant startOfT = t.atStartOfDay(ZoneOffset.UTC).toInstant();
+		Map<String, List<JsonNode>> byCpe = new HashMap<>();
+		Map<String, List<String>> cveIdsByComponent = new LinkedHashMap<>();
+		for (ScenarioFile.ComponentEntry component : components) {
+			boolean asked = byCpe.containsKey(component.cpe());
+			List<JsonNode> all = byCpe.computeIfAbsent(component.cpe(), nvd);
+			List<String> ids = new ArrayList<>();
+			for (JsonNode node : all) {
+				Cve cve = cveMapper.toCve(node);
+				if (cve.getPublished().isBefore(startOfT)) {
+					cves.putIfAbsent(cve.getId(), cve);
+					ids.add(cve.getId());
+				}
+			}
+			cveIdsByComponent.put(component.code(), ids);
+			log.info("{}: {} CVEs in NVD{}, {} published before T", component.code(), all.size(),
+					asked ? " (same CPE as before, not asked again)" : "", ids.size());
+		}
+		return cveIdsByComponent;
 	}
 
 	/**
 	 * The services, exposure and criticality of a row are those of the services the component's CVEs reach:
 	 * the most exposed position and the highest criticality among them.
+	 * @param services the services of the component (ScenarioFile.servicesByComponent)
 	 */
-	private static PocRow row(ScenarioFile scenario, ScenarioFile.ComponentEntry component, Cve cve, EpssScore epss,
-			KevEntry kev, LocalDate t) {
-		List<ScenarioFile.ServiceEntry> services = scenario.servicesOf(component.code());
+	private static PocRow row(List<ScenarioFile.ServiceEntry> services, ScenarioFile.ComponentEntry component, Cve cve,
+			EpssScore epss, KevEntry kev, LocalDate t) {
 		return new PocRow(component.code(), serviceNames(services), mostExposed(services), highestCriticality(services),
 				cve.getId(), LocalDate.ofInstant(cve.getPublished(), ZoneOffset.UTC),
 				cve.getCvssScore(), cve.getCvssVersion(), cve.getCvssSource(),
@@ -148,14 +168,16 @@ public class SourcesPoc {
 				.map(s -> Criticality.of(s.confidentiality(), s.integrity(), s.availability())).toList());
 	}
 
-	private static void printSummary(ScenarioFile scenario, List<PocRow> rows) {
+	private static void printSummary(ScenarioFile scenario,
+			Map<String, List<ScenarioFile.ServiceEntry>> servicesByComponent, List<PocRow> rows) {
 		log.info("===== Summary: '{}', T = {} =====", scenario.name(), scenario.referenceDate());
+		Map<String, List<PocRow>> rowsByComponent = rows.stream().collect(Collectors.groupingBy(PocRow::component));
 		for (ScenarioFile.ComponentEntry component : scenario.components()) {
-			List<PocRow> own = rows.stream().filter(r -> r.component().equals(component.code())).toList();
+			List<PocRow> own = rowsByComponent.getOrDefault(component.code(), List.of());
 			Map<String, Long> bySource = own.stream().collect(Collectors.groupingBy(
 					r -> r.cvssSource() == null ? "none" : r.cvssSource(), TreeMap::new, Collectors.counting()));
 			long withEpss = own.stream().filter(r -> r.epss() != null).count();
-			List<ScenarioFile.ServiceEntry> services = scenario.servicesOf(component.code());
+			List<ScenarioFile.ServiceEntry> services = servicesByComponent.get(component.code());
 			log.info("{} {} [{}: {}, criticality {}]: {} CVEs | CVSS source {} | EPSS {}/{} | KEV at T {} | KEV after T {}",
 					component.code(), component.name(), serviceNames(services), mostExposed(services),
 					highestCriticality(services), own.size(), bySource, withEpss, own.size(),

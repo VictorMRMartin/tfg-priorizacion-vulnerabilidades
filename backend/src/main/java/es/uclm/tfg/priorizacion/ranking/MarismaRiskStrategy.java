@@ -1,5 +1,6 @@
 package es.uclm.tfg.priorizacion.ranking;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -11,6 +12,7 @@ import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
 import es.uclm.tfg.priorizacion.risk.RiskResult;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.Component;
+import es.uclm.tfg.priorizacion.scenario.ComponentSet;
 
 /**
  * S3 (riesgo MARISMA): the residual risk of S1-8, rescaled to 1-500. A CVE that reaches several services gets the
@@ -31,6 +33,7 @@ public class MarismaRiskStrategy implements PrioritizationStrategy {
 	private final MarismaRiskEngine engine;
 	private final Map<String, ServiceControls> controlsByService;
 	private final View view;
+	private final Map<BusinessService, ComponentSet> layers = new HashMap<>();
 
 	/** Ordered by the residual risk. */
 	public MarismaRiskStrategy(MarismaRiskEngine engine, Map<String, ServiceControls> controlsByService) {
@@ -63,11 +66,19 @@ public class MarismaRiskStrategy implements PrioritizationStrategy {
 	public OptionalDouble score(Candidate candidate) {
 		return candidate.services().stream()
 				.flatMap(service -> candidate.components().stream()
-						.filter(component -> service.allComponents().contains(component))
+						.filter(layersOf(service)::contains)
 						.map(component -> risk(candidate, component, service)))
 				.flatMap(Optional::stream)
 				.mapToDouble(result -> (view == View.PURE ? result.pure() : result.residual()).rescaled())
 				.max();
+	}
+
+	/**
+	 * The components of the service, every layer included, worked out once per service: a big scenario asks for
+	 * them for every CVE. A strategy ranks one state of the scenario (its controls are fixed as well).
+	 */
+	private ComponentSet layersOf(BusinessService service) {
+		return layers.computeIfAbsent(service, s -> new ComponentSet(s.allComponents()));
 	}
 
 	private Optional<RiskResult> risk(Candidate candidate, Component component, BusinessService service) {
