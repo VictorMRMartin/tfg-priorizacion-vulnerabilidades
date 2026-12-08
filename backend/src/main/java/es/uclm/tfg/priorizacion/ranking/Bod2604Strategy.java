@@ -37,6 +37,12 @@ public class Bod2604Strategy implements PrioritizationStrategy {
 				.orElse(OptionalDouble.empty());
 	}
 
+	/** The deadline: "3 días y triaje forense", "3 días", "14 días", "60 días" or "En la próxima actualización". */
+	@Override
+	public String label(Candidate candidate) {
+		return deadline(candidate).map(Bod2604Deadline::label).orElse(null);
+	}
+
 	private Optional<Bod2604Deadline> deadline(Candidate candidate) {
 		return SsvcPoints.of(candidate, referenceDate).map(points -> Bod2604.deadline(exposed(candidate),
 				inKev(candidate), points.automatable(), points.technicalImpact()));
