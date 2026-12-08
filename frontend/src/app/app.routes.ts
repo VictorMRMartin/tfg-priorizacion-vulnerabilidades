@@ -21,6 +21,11 @@ export const routes: Routes = [
     title: 'Vulnerabilidades' + TITLE,
   },
   {
+    path: 'vulnerabilidades/:cve',
+    loadComponent: () => import('./vulnerabilities/cve-detail-page').then((m) => m.CveDetailPage),
+    title: 'Detalle de una CVE' + TITLE,
+  },
+  {
     path: 'panel',
     loadComponent: () => import('./panel/panel-page').then((m) => m.PanelPage),
     title: 'Panel' + TITLE,
