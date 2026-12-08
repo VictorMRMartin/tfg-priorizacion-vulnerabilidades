@@ -1,5 +1,6 @@
 package es.uclm.tfg.priorizacion.ranking;
 
+import static es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation.ACTIVE;
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation.NONE;
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.PARTIAL;
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.TOTAL;
@@ -47,6 +48,21 @@ class Bod2604StrategyTest {
 		List<RankedCve> ranking = Ranking.of(s5, List.of(a, b));
 
 		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000B", "CVE-2099-000A");
+	}
+
+	/** The panel shows the deadline next to each CVE, as the directive words it. */
+	@Test
+	void theLabelIsTheDeadline() {
+		Candidate a = examples.a();
+		a.cve().setSsvc(NONE, true, TOTAL);
+		Candidate c = examples.c();
+		c.cve().setSsvc(ACTIVE, true, TOTAL);
+		Candidate d = examples.d();
+		d.cve().setSsvc(NONE, false, PARTIAL);
+
+		assertThat(s5.label(a)).isEqualTo("3 días");
+		assertThat(s5.label(c)).isEqualTo("3 días y triaje forense");
+		assertThat(s5.label(d)).isEqualTo("60 días");
 	}
 
 }
