@@ -51,10 +51,15 @@
     }
   ],
   "services": [
-    { "name": "Web corporativa", "exposure": "DMZ", "c": "M", "i": "A", "d": "A", "functions": ["tienda-online", "servidor-web", "lenguaje-web"] },
-    { "name": "Correo", "exposure": "DMZ", "c": "A", "i": "M", "d": "M", "functions": ["correo", "webmail"] },
-    { "name": "Ficheros compartidos", "exposure": "LAN", "c": "A", "i": "M", "d": "M", "functions": ["ficheros"] },
-    { "name": "Acceso remoto de administración", "exposure": "DMZ", "c": "A", "i": "A", "d": "M", "functions": ["acceso-remoto"] },
-    { "name": "Puestos de trabajo", "exposure": "LAN", "c": "A", "i": "M", "d": "M", "roles": ["puesto"] }
+    { "name": "Web corporativa", "exposure": "DMZ", "c": "M", "i": "A", "d": "A", "functions": ["tienda-online", "servidor-web", "lenguaje-web"],
+      "controls": { "VULNERABILITY_MANAGEMENT": 50, "NETWORK_SEGREGATION": 50, "SECURE_AUTHENTICATION": 50, "WEB_APPLICATION_FIREWALL": 50 } },
+    { "name": "Correo", "exposure": "DMZ", "c": "A", "i": "M", "d": "M", "functions": ["correo", "webmail"],
+      "controls": { "VULNERABILITY_MANAGEMENT": 50, "NETWORK_SEGREGATION": 50, "SECURE_AUTHENTICATION": 50, "WEB_APPLICATION_FIREWALL": 50 } },
+    { "name": "Ficheros compartidos", "exposure": "LAN", "c": "A", "i": "M", "d": "M", "functions": ["ficheros"],
+      "controls": { "VULNERABILITY_MANAGEMENT": 50, "NETWORK_SEGREGATION": 50, "SECURE_AUTHENTICATION": 50 } },
+    { "name": "Acceso remoto de administración", "exposure": "DMZ", "c": "A", "i": "A", "d": "M", "functions": ["acceso-remoto"],
+      "controls": { "VULNERABILITY_MANAGEMENT": 50, "NETWORK_SEGREGATION": 50, "SECURE_AUTHENTICATION": 50 } },
+    { "name": "Puestos de trabajo", "exposure": "LAN", "c": "A", "i": "M", "d": "M", "roles": ["puesto"],
+      "controls": { "VULNERABILITY_MANAGEMENT": 50, "NETWORK_SEGREGATION": 50, "SECURE_AUTHENTICATION": 50 } }
   ]
 }

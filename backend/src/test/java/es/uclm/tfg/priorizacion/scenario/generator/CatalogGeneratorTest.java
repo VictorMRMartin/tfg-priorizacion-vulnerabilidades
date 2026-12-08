@@ -128,6 +128,17 @@ class CatalogGeneratorTest {
 	}
 
 	@Test
+	void eachServiceTakesTheCoverageOfItsControlsFromTheProfile() {
+		ScenarioFile catalogue = build(SMALL, null);
+
+		assertThat(catalogue.services()).allSatisfy(service -> assertThat(service.controls())
+				.containsEntry("VULNERABILITY_MANAGEMENT", 50).containsEntry("NETWORK_SEGREGATION", 50)
+				.containsEntry("SECURE_AUTHENTICATION", 50));
+		assertThat(catalogue.services()).filteredOn(s -> s.controls().containsKey("WEB_APPLICATION_FIREWALL"))
+				.extracting(ServiceEntry::name).containsExactly("Web corporativa", "Correo");
+	}
+
+	@Test
 	void anotherTAddsItsYearToTheCode() {
 		ScenarioFile catalogue = CatalogGenerator.build(SMALL, CATALOG, new FakeSources(), null,
 				LocalDate.of(2026, 5, 15));
