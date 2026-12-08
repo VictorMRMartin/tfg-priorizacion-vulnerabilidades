@@ -1,0 +1,100 @@
+{
+  "description": "Perfil de una empresa grande (250 trabajadores o más en la Recomendación 2003/361/CE de la UE; ya no es una pyme, sirve para ver cómo escalan las estrategias): 8 servidores y 300 puestos, sin suponer su negocio (S1-17). Cada grupo de equipos dice de qué tipos y marcas de la base de activos salen sus modelos (se sortea la marca y luego el modelo), qué sistemas pueden llevar (se sortea uno), qué funciones del catálogo tienen (servidores) y qué programas de endoflife.date (puestos). Cada servicio dice qué funciones o qué puestos usa, su exposición y su valoración MAGERIT (MB, B, M, A, MA), supuesta. En el CPE de un sistema o programa, {branch} es la rama de endoflife.date, {version} su versión en T (regla 2), {branchId} la rama sin la edición y con '_' y {nvdVersion} la versión más alta que NVD conocía en la fecha de corte (reglas 1 y 3). patchDelayMonths = retraso de parcheo supuesto: 12 meses como la plantilla pyme salvo en los puestos, donde Windows Update y el navegador se actualizan antes (3 meses el sistema y 1 los programas). controls = cobertura de cada control en % (S1-7), supuesta: 50 % en todos los servicios, el punto medio a falta de datos de empresas reales; el WAF solo en los servicios de la DMZ con aplicaciones web (web y correo). Se cambian en el panel.",
+  "code": "grande",
+  "name": "Empresa grande",
+  "sector": "pyme",
+  "referenceDate": "2026-05-01",
+  "seed": 42,
+  "patchDelayMonths": 12,
+  "assetBase": "2026-12-04",
+  "devices": [
+    {
+      "role": "servidor",
+      "label": "Servidor web",
+      "count": 2,
+      "types": ["Server"],
+      "vendors": ["Dell", "HPE", "Lenovo", "Supermicro"],
+      "systems": [
+        { "product": "ubuntu", "branches": "^\\d[02468]\\.04$", "cpe": "cpe:2.3:o:canonical:ubuntu_linux:{branch}:*:*:*:lts:*:*:*" },
+        { "product": "debian", "cpe": "cpe:2.3:o:debian:debian_linux:{branch}.0:*:*:*:*:*:*:*" },
+        { "product": "rhel", "cpe": "cpe:2.3:o:redhat:enterprise_linux:{branch}.0:*:*:*:*:*:*:*" }
+      ],
+      "functions": ["tienda-online", "servidor-web", "lenguaje-web", "acceso-remoto"]
+    },
+    {
+      "role": "servidor",
+      "label": "Servidor de base de datos",
+      "count": 2,
+      "types": ["Server"],
+      "vendors": ["Dell", "HPE", "Lenovo", "Supermicro"],
+      "systems": [
+        { "product": "ubuntu", "branches": "^\\d[02468]\\.04$", "cpe": "cpe:2.3:o:canonical:ubuntu_linux:{branch}:*:*:*:lts:*:*:*" },
+        { "product": "debian", "cpe": "cpe:2.3:o:debian:debian_linux:{branch}.0:*:*:*:*:*:*:*" },
+        { "product": "rhel", "cpe": "cpe:2.3:o:redhat:enterprise_linux:{branch}.0:*:*:*:*:*:*:*" }
+      ],
+      "functions": ["base-datos", "acceso-remoto"]
+    },
+    {
+      "role": "servidor",
+      "label": "Servidor de correo",
+      "count": 1,
+      "types": ["Server"],
+      "vendors": ["Dell", "HPE", "Lenovo", "Supermicro"],
+      "systems": [
+        { "product": "ubuntu", "branches": "^\\d[02468]\\.04$", "cpe": "cpe:2.3:o:canonical:ubuntu_linux:{branch}:*:*:*:lts:*:*:*" },
+        { "product": "debian", "cpe": "cpe:2.3:o:debian:debian_linux:{branch}.0:*:*:*:*:*:*:*" },
+        { "product": "rhel", "cpe": "cpe:2.3:o:redhat:enterprise_linux:{branch}.0:*:*:*:*:*:*:*" }
+      ],
+      "functions": ["correo", "webmail", "acceso-remoto"]
+    },
+    {
+      "role": "servidor",
+      "label": "Servidor de ficheros",
+      "count": 2,
+      "types": ["Server"],
+      "vendors": ["Dell", "HPE", "Lenovo", "Supermicro"],
+      "systems": [
+        { "product": "ubuntu", "branches": "^\\d[02468]\\.04$", "cpe": "cpe:2.3:o:canonical:ubuntu_linux:{branch}:*:*:*:lts:*:*:*" },
+        { "product": "debian", "cpe": "cpe:2.3:o:debian:debian_linux:{branch}.0:*:*:*:*:*:*:*" },
+        { "product": "rhel", "cpe": "cpe:2.3:o:redhat:enterprise_linux:{branch}.0:*:*:*:*:*:*:*" }
+      ],
+      "functions": ["ficheros", "acceso-remoto"]
+    },
+    {
+      "role": "servidor",
+      "label": "Servidor de monitorización",
+      "count": 1,
+      "types": ["Server"],
+      "vendors": ["Dell", "HPE", "Lenovo", "Supermicro"],
+      "systems": [
+        { "product": "ubuntu", "branches": "^\\d[02468]\\.04$", "cpe": "cpe:2.3:o:canonical:ubuntu_linux:{branch}:*:*:*:lts:*:*:*" },
+        { "product": "debian", "cpe": "cpe:2.3:o:debian:debian_linux:{branch}.0:*:*:*:*:*:*:*" },
+        { "product": "rhel", "cpe": "cpe:2.3:o:redhat:enterprise_linux:{branch}.0:*:*:*:*:*:*:*" }
+      ],
+      "functions": ["monitorizacion", "acceso-remoto"]
+    },
+    {
+      "role": "puesto",
+      "label": "Puesto",
+      "count": 300,
+      "types": ["Notebook", "Desktop", "Mini Pc", "All In One"],
+      "vendors": ["Lenovo", "Dell", "Hewlett-Packard"],
+      "patchDelayMonths": { "firmware": 12, "system": 3, "programs": 1 },
+      "systems": [
+        { "product": "windows", "branches": "^11-\\d\\dh\\d-w$", "cpe": "cpe:2.3:o:microsoft:windows_{branchId}:{nvdVersion}:*:*:*:*:*:x64:*" }
+      ],
+      "programs": [
+        { "product": "firefox", "cpe": "cpe:2.3:a:mozilla:firefox:{version}:*:*:*:*:*:*:*" },
+        { "product": "libreoffice", "cpe": "cpe:2.3:a:libreoffice:libreoffice:{version}:*:*:*:*:*:*:*" }
+      ]
+    }
+  ],
+  "services": [
+    { "name": "Web corporativa", "exposure": "DMZ", "c": "A", "i": "A", "d": "MA", "functions": ["tienda-online", "servidor-web", "lenguaje-web", "base-datos"] },
+    { "name": "Correo", "exposure": "DMZ", "c": "A", "i": "M", "d": "M", "functions": ["correo", "webmail"] },
+    { "name": "Ficheros compartidos", "exposure": "LAN", "c": "A", "i": "M", "d": "M", "functions": ["ficheros"] },
+    { "name": "Monitorización de la red", "exposure": "LAN", "c": "B", "i": "M", "d": "M", "functions": ["monitorizacion"] },
+    { "name": "Acceso remoto de administración", "exposure": "DMZ", "c": "A", "i": "A", "d": "M", "functions": ["acceso-remoto"] },
+    { "name": "Puestos de trabajo", "exposure": "LAN", "c": "A", "i": "M", "d": "M", "roles": ["puesto"] }
+  ]
+}
