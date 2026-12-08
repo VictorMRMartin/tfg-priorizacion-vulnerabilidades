@@ -1,6 +1,5 @@
 package es.uclm.tfg.priorizacion.ranking;
 
-import java.math.BigDecimal;
 import java.util.OptionalDouble;
 
 /**
@@ -22,8 +21,7 @@ public class EpssOnlyStrategy implements PrioritizationStrategy {
 	/** Needs no CVSS; without EPSS the probability is 0 (decision 4). */
 	@Override
 	public OptionalDouble score(Candidate candidate) {
-		BigDecimal epss = candidate.exploitation().epss();
-		return OptionalDouble.of(epss == null ? 0 : epss.doubleValue());
+		return OptionalDouble.of(candidate.exploitation().epssOrZero().doubleValue());
 	}
 
 }

@@ -25,8 +25,7 @@ public class SeverityByEpssStrategy implements PrioritizationStrategy {
 		if (cvss == null) {
 			return OptionalDouble.empty();
 		}
-		BigDecimal epss = candidate.exploitation().epss();
-		return OptionalDouble.of(epss == null ? 0 : cvss.multiply(epss).doubleValue());
+		return OptionalDouble.of(cvss.multiply(candidate.exploitation().epssOrZero()).doubleValue());
 	}
 
 }
