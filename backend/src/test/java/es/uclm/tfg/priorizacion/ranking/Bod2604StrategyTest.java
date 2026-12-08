@@ -1,0 +1,52 @@
+package es.uclm.tfg.priorizacion.ranking;
+
+import static es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation.NONE;
+import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.PARTIAL;
+import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.TOTAL;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+/**
+ * S1-13: S5 (BOD 26-04) orders by the deadline of table 1 and, within each deadline, by EPSS. Both example services
+ * are in the DMZ, so every example CVE is publicly exposed.
+ */
+class Bod2604StrategyTest {
+
+	private final RankingExamples examples = new RankingExamples();
+	private final Bod2604Strategy s5 = new Bod2604Strategy(RankingExamples.T);
+
+	/**
+	 * Exposed and out of KEV: A, automatable with total impact, has 3 days; D, automatable with partial impact, 14. A
+	 * goes first though its EPSS (0.02) is lower than D's (0.50).
+	 */
+	@Test
+	void s5OrdersByDeadline() {
+		Candidate a = examples.a();
+		a.cve().setSsvc(NONE, true, TOTAL);
+		Candidate d = examples.d();
+		d.cve().setSsvc(NONE, true, PARTIAL);
+
+		List<RankedCve> ranking = Ranking.of(s5, List.of(d, a));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000A", "CVE-2099-000D");
+		assertThat(s5.id()).isEqualTo("S5");
+		assertThat(s5.name()).isEqualTo("BOD 26-04");
+	}
+
+	/** Within the same deadline, by EPSS: A (0.02) and B (0.10) both have 3 days, so B goes first. */
+	@Test
+	void withinTheSameDeadlineTheHigherEpssGoesFirst() {
+		Candidate a = examples.a();
+		a.cve().setSsvc(NONE, true, TOTAL);
+		Candidate b = examples.b();
+		b.cve().setSsvc(NONE, true, TOTAL);
+
+		List<RankedCve> ranking = Ranking.of(s5, List.of(a, b));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000B", "CVE-2099-000A");
+	}
+
+}
