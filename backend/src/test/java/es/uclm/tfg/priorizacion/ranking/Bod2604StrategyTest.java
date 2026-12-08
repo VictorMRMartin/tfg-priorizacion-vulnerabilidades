@@ -105,4 +105,19 @@ class Bod2604StrategyTest {
 		assertThat(s5.label(cInKevAfterT)).isEqualTo("60 días");
 	}
 
+	/**
+	 * Without CISA's points, the same approximation as S4 (SSVC), and the panel marks it. C has none: reached from the
+	 * network without an account (automatable) and with high confidentiality and integrity (total), exposed and in KEV,
+	 * it has 3 days and forensic triage.
+	 */
+	@Test
+	void withoutCisasPointsItUsesTheApproximationOfS4AndMarksIt() {
+		Candidate withPoints = examples.a();
+		withPoints.cve().setSsvc(NONE, true, TOTAL);
+
+		assertThat(s5.label(examples.c())).isEqualTo("3 días y triaje forense");
+		assertThat(s5.approximated(examples.c())).isTrue();
+		assertThat(s5.approximated(withPoints)).isFalse();
+	}
+
 }
