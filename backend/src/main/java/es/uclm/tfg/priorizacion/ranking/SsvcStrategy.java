@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.OptionalDouble;
 
 import es.uclm.tfg.priorizacion.vulnerability.Cve;
+import es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation;
 
 /**
  * S4 (SSVC): CISA's decision tree with the points CISA gives each CVE in NVD and the value of the services it reaches
@@ -35,9 +36,18 @@ public class SsvcStrategy implements PrioritizationStrategy {
 				|| cve.getSsvcTechnicalImpact() == null) {
 			return OptionalDouble.empty();
 		}
-		SsvcDecision decision = SsvcTree.decide(cve.getSsvcExploitation(), cve.getSsvcAutomatable(),
+		SsvcDecision decision = SsvcTree.decide(exploitation(candidate), cve.getSsvcAutomatable(),
 				cve.getSsvcTechnicalImpact(), MissionWellbeing.of(candidate.services()));
 		return OptionalDouble.of(decision.ordinal() * 10 + candidate.exploitation().epssOrZero().doubleValue());
+	}
+
+	/** CISA's point is as of the import; a CVE that was in KEV on day T is actively exploited, whatever it says. */
+	private SsvcExploitation exploitation(Candidate candidate) {
+		LocalDate inKevSince = candidate.exploitation().inKevSince();
+		if (inKevSince != null && !inKevSince.isAfter(referenceDate)) {
+			return SsvcExploitation.ACTIVE;
+		}
+		return candidate.cve().getSsvcExploitation();
 	}
 
 }
