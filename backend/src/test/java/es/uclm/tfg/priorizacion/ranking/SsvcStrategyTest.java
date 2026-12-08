@@ -1,10 +1,13 @@
 package es.uclm.tfg.priorizacion.ranking;
 
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation.ACTIVE;
+import static es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation.NONE;
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcExploitation.POC;
+import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.PARTIAL;
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.TOTAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -47,6 +50,25 @@ class SsvcStrategyTest {
 		List<RankedCve> ranking = Ranking.of(s4, List.of(b, d));
 
 		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000D", "CVE-2099-000B");
+	}
+
+	/**
+	 * CISA's points are as of the import, not as of day T. C entered KEV on 1 September 2025, before T, so its
+	 * exploitation is active though CISA says "none": "Attend" instead of "Track", ahead of D ("Track*", EPSS 0.50). The
+	 * same C entering KEV after T keeps CISA's "none" and goes behind D.
+	 */
+	@Test
+	void inKevOnDayTTheExploitationIsActive() {
+		Candidate c = examples.c();
+		c.cve().setSsvc(NONE, false, PARTIAL);
+		Candidate d = examples.d();
+		d.cve().setSsvc(POC, false, PARTIAL);
+		Candidate cInKevAfterT = examples.candidate(c.cve(), "0.40", LocalDate.of(2026, 6, 1), examples.openssh);
+
+		assertThat(Ranking.of(s4, List.of(d, c))).extracting(RankedCve::cveId)
+				.containsExactly("CVE-2099-000C", "CVE-2099-000D");
+		assertThat(Ranking.of(s4, List.of(d, cInKevAfterT))).extracting(RankedCve::cveId)
+				.containsExactly("CVE-2099-000D", "CVE-2099-000C");
 	}
 
 }
