@@ -6,9 +6,13 @@ import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.PARTIAL
 import static es.uclm.tfg.priorizacion.vulnerability.SsvcTechnicalImpact.TOTAL;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+
+import es.uclm.tfg.priorizacion.scenario.BusinessService;
+import es.uclm.tfg.priorizacion.scenario.Exposure;
 
 /**
  * S1-13: S5 (BOD 26-04) orders by the deadline of table 1 and, within each deadline, by EPSS. Both example services
@@ -63,6 +67,42 @@ class Bod2604StrategyTest {
 		assertThat(s5.label(a)).isEqualTo("3 días");
 		assertThat(s5.label(c)).isEqualTo("3 días y triaje forense");
 		assertThat(s5.label(d)).isEqualTo("60 días");
+	}
+
+	/**
+	 * Publicly exposed means reaching a service in the DMZ. A only reaches the web service: in the DMZ, automatable
+	 * with total impact, it has 3 days; with the service moved to the LAN, 60 days, and not automatable, the next
+	 * upgrade.
+	 */
+	@Test
+	void itIsExposedIfItReachesAServiceInTheDmz() {
+		Candidate a = examples.a();
+		a.cve().setSsvc(NONE, true, TOTAL);
+		Candidate aNotAutomatable = examples.a();
+		aNotAutomatable.cve().setSsvc(NONE, false, TOTAL);
+		BusinessService web = examples.scenario.getServices().stream().filter(s -> s.getCode().equals("S01"))
+				.findFirst().orElseThrow();
+
+		assertThat(s5.label(a)).isEqualTo("3 días");
+
+		web.revalue(web.getConfidentiality(), web.getIntegrity(), web.getAvailability(), Exposure.LAN);
+
+		assertThat(s5.label(a)).isEqualTo("60 días");
+		assertThat(s5.label(aNotAutomatable)).isEqualTo("En la próxima actualización");
+	}
+
+	/**
+	 * In KEV means in KEV on day T. C entered on 1 September 2025: exposed, not automatable and with partial impact, it
+	 * has 14 days; the same C entering KEV after T, 60.
+	 */
+	@Test
+	void inKevMeansInKevOnDayT() {
+		Candidate c = examples.c();
+		c.cve().setSsvc(NONE, false, PARTIAL);
+		Candidate cInKevAfterT = examples.candidate(c.cve(), "0.40", LocalDate.of(2026, 6, 1), examples.openssh);
+
+		assertThat(s5.label(c)).isEqualTo("14 días");
+		assertThat(s5.label(cInKevAfterT)).isEqualTo("60 días");
 	}
 
 }
