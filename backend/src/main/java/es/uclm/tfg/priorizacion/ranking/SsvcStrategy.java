@@ -29,9 +29,7 @@ public class SsvcStrategy implements PrioritizationStrategy {
 	/** The action's place (Track 0 to Act 3) times 10, plus the EPSS (0 to 1), so the EPSS only orders within it. */
 	@Override
 	public OptionalDouble score(Candidate candidate) {
-		return decision(candidate)
-				.map(d -> OptionalDouble.of(d.ordinal() * 10 + candidate.exploitation().epssOrZero().doubleValue()))
-				.orElse(OptionalDouble.empty());
+		return CategoryScore.of(decision(candidate), candidate);
 	}
 
 	/** CISA's action: "Act", "Attend", "Track*" or "Track". */

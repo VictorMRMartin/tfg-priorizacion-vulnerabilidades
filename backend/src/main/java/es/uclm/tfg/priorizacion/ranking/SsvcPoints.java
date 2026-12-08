@@ -41,8 +41,7 @@ record SsvcPoints(SsvcExploitation exploitation, boolean automatable, SsvcTechni
 	 * CISA's point and out of KEV, none.
 	 */
 	private static SsvcExploitation exploitation(Candidate candidate, LocalDate referenceDate) {
-		LocalDate inKevSince = candidate.exploitation().inKevSince();
-		if (inKevSince != null && !inKevSince.isAfter(referenceDate)) {
+		if (candidate.exploitation().inKevOn(referenceDate)) {
 			return SsvcExploitation.ACTIVE;
 		}
 		SsvcExploitation cisa = candidate.cve().getSsvcExploitation();

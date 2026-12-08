@@ -32,9 +32,7 @@ public class Bod2604Strategy implements PrioritizationStrategy {
 	/** The deadline's place (next upgrade 0 to 3 days and forensic triage 4) times 10, plus the EPSS (0 to 1). */
 	@Override
 	public OptionalDouble score(Candidate candidate) {
-		return deadline(candidate)
-				.map(d -> OptionalDouble.of(d.ordinal() * 10 + candidate.exploitation().epssOrZero().doubleValue()))
-				.orElse(OptionalDouble.empty());
+		return CategoryScore.of(deadline(candidate), candidate);
 	}
 
 	/** The deadline: "3 días y triaje forense", "3 días", "14 días", "60 días" or "En la próxima actualización". */
@@ -51,17 +49,12 @@ public class Bod2604Strategy implements PrioritizationStrategy {
 
 	private Optional<Bod2604Deadline> deadline(Candidate candidate) {
 		return SsvcPoints.of(candidate, referenceDate).map(points -> Bod2604.deadline(exposed(candidate),
-				inKev(candidate), points.automatable(), points.technicalImpact()));
+				candidate.exploitation().inKevOn(referenceDate), points.automatable(), points.technicalImpact()));
 	}
 
 	/** Publicly exposed: it reaches a service in the DMZ, reachable from the Internet. */
 	private static boolean exposed(Candidate candidate) {
 		return candidate.services().stream().anyMatch(s -> s.getExposure() == Exposure.DMZ);
-	}
-
-	private boolean inKev(Candidate candidate) {
-		LocalDate inKevSince = candidate.exploitation().inKevSince();
-		return inKevSince != null && !inKevSince.isAfter(referenceDate);
 	}
 
 }
