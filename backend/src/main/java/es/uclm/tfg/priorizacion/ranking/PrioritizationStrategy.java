@@ -17,4 +17,9 @@ public interface PrioritizationStrategy {
 	/** The higher, the sooner it should be treated; empty if the CVE lacks the data this strategy needs. */
 	OptionalDouble score(Candidate candidate);
 
+	/** What the panel shows next to the score when the strategy decides by category ("Act", "14 días"); null if not. */
+	default String label(Candidate candidate) {
+		return null;
+	}
+
 }

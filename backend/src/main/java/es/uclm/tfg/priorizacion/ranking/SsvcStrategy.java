@@ -1,6 +1,7 @@
 package es.uclm.tfg.priorizacion.ranking;
 
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.OptionalDouble;
 
 import es.uclm.tfg.priorizacion.vulnerability.Cve;
@@ -31,14 +32,25 @@ public class SsvcStrategy implements PrioritizationStrategy {
 	/** The action's place (Track 0 to Act 3) times 10, plus the EPSS (0 to 1), so the EPSS only orders within it. */
 	@Override
 	public OptionalDouble score(Candidate candidate) {
+		return decision(candidate)
+				.map(d -> OptionalDouble.of(d.ordinal() * 10 + candidate.exploitation().epssOrZero().doubleValue()))
+				.orElse(OptionalDouble.empty());
+	}
+
+	/** CISA's action: "Act", "Attend", "Track*" or "Track". */
+	@Override
+	public String label(Candidate candidate) {
+		return decision(candidate).map(SsvcDecision::label).orElse(null);
+	}
+
+	private Optional<SsvcDecision> decision(Candidate candidate) {
 		Cve cve = candidate.cve();
 		if (cve.getSsvcExploitation() == null || cve.getSsvcAutomatable() == null
 				|| cve.getSsvcTechnicalImpact() == null) {
-			return OptionalDouble.empty();
+			return Optional.empty();
 		}
-		SsvcDecision decision = SsvcTree.decide(exploitation(candidate), cve.getSsvcAutomatable(),
-				cve.getSsvcTechnicalImpact(), MissionWellbeing.of(candidate.services()));
-		return OptionalDouble.of(decision.ordinal() * 10 + candidate.exploitation().epssOrZero().doubleValue());
+		return Optional.of(SsvcTree.decide(exploitation(candidate), cve.getSsvcAutomatable(),
+				cve.getSsvcTechnicalImpact(), MissionWellbeing.of(candidate.services())));
 	}
 
 	/** CISA's point is as of the import; a CVE that was in KEV on day T is actively exploited, whatever it says. */
