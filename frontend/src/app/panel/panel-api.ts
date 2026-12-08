@@ -109,21 +109,10 @@ export interface ControlView {
   onlyWhen: string | null;
 }
 
-/** GET /api/assets: only the scenario and its T are used here, to list the scenarios. */
-interface AssetView {
-  scenario: string;
-  referenceDate: string;
-}
-
 /** The calls of the parameter panel (S1-10) to the backend. */
 @Injectable({ providedIn: 'root' })
 export class PanelApi {
   private readonly http = inject(HttpClient);
-
-  /** The scenarios that have data, from the assets of each one. */
-  scenarios(): Observable<AssetView[]> {
-    return this.http.get<AssetView[]>('/api/assets');
-  }
 
   ranking(scenario: string, p: RankingParameters): Observable<RankingView> {
     let params = new HttpParams().set('scenario', scenario).set('strategy', p.strategy);

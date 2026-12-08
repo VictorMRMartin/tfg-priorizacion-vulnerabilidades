@@ -99,21 +99,14 @@
   color: #a11;
 }
 
-.table-wrap {
-  max-height: 65vh;
-  overflow: auto;
-  border: 1px solid #eee;
+.page-title {
+  margin-bottom: 8px;
 }
 
-.table-wrap table {
-  margin: 0;
-  width: 100%;
-}
-
-.table-wrap thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+.params {
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px;
 }
 
 tr.above td {
@@ -155,6 +148,23 @@ tr.nodata td {
   grid-template-columns: 1fr 1fr;
   gap: 24px;
   margin-top: 24px;
+}
+
+.editors table {
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 14px;
+}
+
+.editors th,
+.editors td {
+  border-bottom: 1px solid #e3e3e3;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.editors th {
+  background: #f3f3f3;
 }
 
 .coverage input {

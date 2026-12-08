@@ -1,12 +1,6 @@
+<h2 class="page-title">Panel de parámetros</h2>
 <section class="toolbar">
-  <label>
-    Escenario
-    <select (change)="changeScenario($any($event.target).value)">
-      @for (s of scenarios(); track s.code) {
-        <option [value]="s.code" [selected]="s.code === scenario()">{{ s.code }} (T = {{ s.referenceDate }})</option>
-      }
-    </select>
-  </label>
+  <span class="hint">El catálogo se elige arriba.</span>
   <label>
     Fecha T
     <input type="date" [value]="ranking()?.referenceDate ?? ''" (change)="setDate($any($event.target).value)" />
@@ -116,72 +110,95 @@
     @if (error()) {
       <p class="error">{{ error() }}</p>
     }
-    <div class="table-wrap">
-      <table class="ranking">
-        <thead>
-          <tr>
-            <th title="Puestos que ha subido o bajado con el último cambio">Cambio</th>
-            <th class="num">#</th>
-            <th>CVE</th>
-            <th class="num">Puntuación</th>
-            @if (isS3()) {
-              <th class="num">Nivel</th>
+    <div class="table-tools">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
+        <mat-label>Filtrar</mat-label>
+        <input matInput [value]="filters().text" (input)="patchFilters({ text: $any($event.target).value })"
+          placeholder="CVE o servicio" />
+      </mat-form-field>
+      <mat-slide-toggle [checked]="filters().onlyAbove" [disabled]="!isS3()"
+        (change)="patchFilters({ onlyAbove: $event.checked })">
+        Solo por encima del nivel objetivo
+      </mat-slide-toggle>
+      <span class="muted">{{ dataSource.filteredData.length }} de {{ rows().length }} CVE</span>
+    </div>
+    <div class="table-card">
+      <table mat-table [dataSource]="dataSource" matSort matSortActive="position" matSortDirection="asc" class="ranking">
+        <ng-container matColumnDef="move">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header title="Puestos que ha subido o bajado con el último cambio">
+            Cambio</th>
+          <td mat-cell *matCellDef="let row" class="move">
+            @let move = moveOf(row.cve);
+            @if (move === 'new') {
+              <span class="new">nueva</span>
+            } @else if (move !== undefined && move > 0) {
+              <span class="up">▲ {{ move }}</span>
+            } @else if (move !== undefined && move < 0) {
+              <span class="down">▼ {{ -move }}</span>
             }
-            <th class="num">CVSS</th>
-            <th class="num">EPSS</th>
-            <th>KEV</th>
-            <th>Servicios</th>
-            <th>Publicada</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.cve) {
-            <tr [class.above]="isS3() && (row.level ?? 0) > targetLevel()" [class.nodata]="row.noData">
-              <td class="move">
-                @let move = moveOf(row.cve);
-                @if (move === 'new') {
-                  <span class="new">nueva</span>
-                } @else if (move !== undefined && move > 0) {
-                  <span class="up">▲ {{ move }}</span>
-                } @else if (move !== undefined && move < 0) {
-                  <span class="down">▼ {{ -move }}</span>
-                }
-              </td>
-              <td class="num">{{ row.position }}</td>
-              <td>
-                <a [href]="'https://nvd.nist.gov/vuln/detail/' + row.cve" target="_blank" rel="noopener">{{ row.cve }}</a>
-              </td>
-              <td class="num">
-                @if (row.noData) {
-                  <span class="hint">sin datos</span>
-                } @else {
-                  {{ row.score | number: scoreFormat[params().strategy] }}
-                }
-              </td>
-              @if (isS3()) {
-                <td class="num">{{ row.level ?? '' }}</td>
-              }
-              <td class="num">{{ row.cvss ?? '-' }}</td>
-              <td class="num">{{ row.epss == null ? '-' : (row.epss * 100 | number: '1.2-2') + ' %' }}</td>
-              <td>
-                @if (row.inKevSince) {
-                  <span class="kev">KEV {{ row.inKevSince }}</span>
-                }
-              </td>
-              <td>
-                @for (code of row.services; track code) {
-                  <span class="tag" [title]="serviceNames().get(code) ?? ''">{{ code }}</span>
-                }
-              </td>
-              <td>{{ row.published.substring(0, 10) }}</td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="10">Sin CVE. ¿Está arrancado el backend y tiene datos el escenario?</td>
-            </tr>
-          }
-        </tbody>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="position">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">#</th>
+          <td mat-cell *matCellDef="let row" class="num">{{ row.position }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cve">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>CVE</th>
+          <td mat-cell *matCellDef="let row" class="nowrap">
+            <a [routerLink]="['/vulnerabilidades', row.cve]" title="Ver de dónde sale">{{ row.cve }}</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="score">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">Puntuación</th>
+          <td mat-cell *matCellDef="let row" class="num">
+            @if (row.noData) {
+              <span class="hint">sin datos</span>
+            } @else {
+              {{ row.score | number: scoreFormat[params().strategy] }}
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="level">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">Nivel</th>
+          <td mat-cell *matCellDef="let row" class="num">{{ row.level ?? '' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="cvss">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>CVSS</th>
+          <td mat-cell *matCellDef="let row"><app-cvss [score]="row.cvss" /></td>
+        </ng-container>
+        <ng-container matColumnDef="epss">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">EPSS</th>
+          <td mat-cell *matCellDef="let row" class="num nowrap">
+            {{ row.epss == null ? '—' : (row.epss * 100 | number: '1.2-2') + ' %' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="kev">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>KEV</th>
+          <td mat-cell *matCellDef="let row">
+            <app-kev [since]="row.inKevSince" [atT]="!!row.inKevSince && row.inKevSince <= (ranking()?.referenceDate ?? '')" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="services">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Servicios</th>
+          <td mat-cell *matCellDef="let row" class="nowrap">
+            @for (code of row.services; track code) {
+              <span class="tag" [title]="serviceNames().get(code) ?? ''">{{ code }}</span>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="published">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Publicada</th>
+          <td mat-cell *matCellDef="let row" class="nowrap">{{ row.published.substring(0, 10) }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns()"
+          [class.above]="isS3() && (row.level ?? 0) > targetLevel()" [class.nodata]="row.noData"></tr>
+        <tr class="mat-mdc-row" *matNoDataRow>
+          <td class="mat-mdc-cell" [attr.colspan]="columns().length">
+            {{ rows().length ? 'Ninguna CVE con ese filtro.' : 'Sin CVE. ¿Está arrancado el backend y tiene datos el catálogo?' }}
+          </td>
+        </tr>
       </table>
+      <mat-paginator [pageSizeOptions]="[25, 50, 100, 500]" [pageSize]="50" showFirstLastButtons />
     </div>
   </main>
 </div>

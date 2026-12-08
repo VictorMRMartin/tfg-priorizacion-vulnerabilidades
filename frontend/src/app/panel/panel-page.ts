@@ -1,13 +1,25 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
+import { RouterLink } from '@angular/router';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatSort, MatSortModule } from '@angular/material/sort';
+import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 
+import { CvssBadge, KevBadge } from '../shared/badges';
+import { ScenarioState } from '../shared/scenario-state';
+import { StrategyComparison } from '../shared/strategy-comparison';
 import {
   ControlId,
+  DEFAULT_PARAMETERS,
   Exposure,
   MageritLevel,
   PanelApi,
+  RankedRow,
   RankingParameters,
   RankingView,
   ServiceControlsView,
@@ -15,39 +27,44 @@ import {
   StrategyId,
 } from './panel-api';
 
-/** Defaults of the backend: decisions D4 (exposure), D5 (8.8 calculated) and D8 (the worst dimension). */
-const DEFAULTS: RankingParameters = {
-  strategy: 'S3',
-  date: null,
-  risk: 'RESIDUAL',
-  mode: 'CALCULATED',
-  aggregation: 'MAX',
-  weightC: 1,
-  weightI: 1,
-  weightA: 1,
-  exposureDmz: 1,
-  exposureLan: 0.5,
-  exposureIsolated: 0.1,
-};
-
 const DEFAULT_TARGET_LEVEL = 5;
 
 /** How a CVE moved with the last change: places up (+) or down (-), or new in the list. */
 type Move = number | 'new';
 
+/** What the filter of the order table keeps (S1-18). */
+interface Filters {
+  text: string;
+  onlyAbove: boolean;
+}
+
 /**
  * S1-10 Panel de parámetros: the order of the CVEs of a scenario with one strategy, worked out again each time a
  * parameter changes (RF-14, RF-18), with the target level and how many CVEs stay above it (RF-30). The value of the
- * services and the coverage of the controls are saved in the scenario.
+ * services and the coverage of the controls are saved in the scenario. Since S1-18 the scenario is the one of the
+ * top bar and the order is a Material table that can be sorted, filtered and paged.
  */
 @Component({
   selector: 'app-panel-page',
-  imports: [DecimalPipe],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    MatFormFieldModule,
+    MatInputModule,
+    MatPaginatorModule,
+    MatSlideToggleModule,
+    MatSortModule,
+    MatTableModule,
+    CvssBadge,
+    KevBadge,
+  ],
   templateUrl: './panel-page.html',
   styleUrl: './panel-page.css',
 })
 export class PanelPage {
   private readonly api = inject(PanelApi);
+  private readonly state = inject(ScenarioState);
+  private readonly comparisons = inject(StrategyComparison);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly strategies: { id: StrategyId; name: string; hint: string }[] = [
@@ -93,21 +110,13 @@ export class PanelPage {
     LOW: 'Baja',
   };
 
-  /** The scenarios with data, each with its own T. */
-  protected readonly scenarios = toSignal(
-    this.api.scenarios().pipe(
-      map((assets) => [...new Map(assets.map((a) => [a.scenario, a.referenceDate])).entries()]),
-      map((entries) => entries.map(([code, referenceDate]) => ({ code, referenceDate }))),
-      catchError(() => of([])),
-    ),
-    { initialValue: [] },
-  );
   protected readonly catalogue = toSignal(this.api.controlCatalogue().pipe(catchError(() => of([]))), {
     initialValue: [],
   });
 
-  protected readonly scenario = signal('pyme');
-  protected readonly params = signal<RankingParameters>({ ...DEFAULTS });
+  /** The catalogue of the top bar */
+  protected readonly scenario = this.state.code;
+  protected readonly params = signal<RankingParameters>({ ...DEFAULT_PARAMETERS });
   protected readonly targetLevel = signal(DEFAULT_TARGET_LEVEL);
   /** Goes up after a change saved in the backend (a valuation, a coverage), so the order is worked out again. */
   private readonly saved = signal(0);
@@ -129,6 +138,24 @@ export class PanelPage {
     () => this.rows().filter((r) => r.level != null && r.level > this.targetLevel()).length,
   );
   protected readonly serviceNames = computed(() => new Map(this.services().map((s) => [s.code, s.name])));
+
+  // The order as a Material table (S1-18)
+  protected readonly columns = computed(() => [
+    'move',
+    'position',
+    'cve',
+    'score',
+    ...(this.isS3() ? ['level'] : []),
+    'cvss',
+    'epss',
+    'kev',
+    'services',
+    'published',
+  ]);
+  protected readonly filters = signal<Filters>({ text: '', onlyAbove: false });
+  protected readonly dataSource = new MatTableDataSource<RankedRow>([]);
+  private readonly sort = viewChild.required(MatSort);
+  private readonly paginator = viewChild.required(MatPaginator);
 
   constructor() {
     // The order: again each time the scenario, a parameter or something saved changes (short wait for sliders)
@@ -168,6 +195,25 @@ export class PanelPage {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((controls) => this.controls.set(controls));
+
+    // Another catalogue: its own T
+    effect(() => {
+      this.scenario();
+      untracked(() => {
+        if (this.params().date) {
+          this.params.update((p) => ({ ...p, date: null }));
+        }
+      });
+    });
+
+    this.dataSource.filterPredicate = (row, json) => this.matches(row, JSON.parse(json) as Filters);
+    this.dataSource.sortingDataAccessor = (row, column) => this.sortValue(row, column);
+    effect(() => {
+      this.dataSource.sort = this.sort();
+      this.dataSource.paginator = this.paginator();
+    });
+    effect(() => (this.dataSource.data = this.rows()));
+    effect(() => (this.dataSource.filter = JSON.stringify({ ...this.filters(), level: this.targetLevel() })));
   }
 
   protected set<K extends keyof RankingParameters>(key: K, value: RankingParameters[K]): void {
@@ -185,22 +231,20 @@ export class PanelPage {
     this.set('date', text || null);
   }
 
-  protected changeScenario(code: string): void {
-    this.ranking.set(null);
-    this.scenario.set(code);
-    this.params.update((p) => ({ ...p, date: null }));
-  }
-
   /** Back to the backend's defaults; the strategy, the scenario and what is saved in it stay. */
   protected reset(): void {
-    this.params.update((p) => ({ ...DEFAULTS, strategy: p.strategy }));
+    this.params.update((p) => ({ ...DEFAULT_PARAMETERS, strategy: p.strategy }));
     this.targetLevel.set(DEFAULT_TARGET_LEVEL);
+  }
+
+  protected patchFilters(change: Partial<Filters>): void {
+    this.filters.update((f) => ({ ...f, ...change }));
   }
 
   protected revalue(service: ServiceView, field: 'confidentiality' | 'integrity' | 'availability' | 'exposure', value: string): void {
     const changed = { ...service, [field]: value } as ServiceView;
     this.api.revalue(this.scenario(), changed).subscribe({
-      next: () => this.saved.update((n) => n + 1),
+      next: () => this.changed(),
       error: () => this.error.set(`No se pudo guardar el valor de ${service.code}`),
     });
   }
@@ -212,7 +256,7 @@ export class PanelPage {
     }
     const clamped = Math.min(100, Math.max(0, coverage));
     this.api.declareCoverage(this.scenario(), service, control, clamped, this.params().mode).subscribe({
-      next: () => this.saved.update((n) => n + 1),
+      next: () => this.changed(),
       error: () => this.error.set(`No se pudo guardar la cobertura de ${service}`),
     });
   }
@@ -228,6 +272,42 @@ export class PanelPage {
 
   protected moveOf(cve: string): Move | undefined {
     return this.moves().get(cve);
+  }
+
+  /** Something saved in the scenario: the order again here, and the comparison of the other pages too. */
+  private changed(): void {
+    this.comparisons.forget(this.scenario());
+    this.saved.update((n) => n + 1);
+  }
+
+  private matches(row: RankedRow, f: Filters): boolean {
+    if (f.onlyAbove && this.isS3() && !((row.level ?? 0) > this.targetLevel())) {
+      return false;
+    }
+    const text = f.text.trim().toLowerCase();
+    return (
+      !text ||
+      [row.cve, ...row.services, ...row.services.map((s) => this.serviceNames().get(s) ?? '')].some((v) =>
+        v.toLowerCase().includes(text),
+      )
+    );
+  }
+
+  private sortValue(row: RankedRow, column: string): string | number {
+    switch (column) {
+      case 'move': {
+        const move = this.moveOf(row.cve);
+        return move === 'new' ? Number.MAX_SAFE_INTEGER : (move ?? 0);
+      }
+      case 'kev':
+        return row.inKevSince ?? '';
+      case 'services':
+        return row.services.length;
+      case 'score':
+        return row.score ?? -1;
+      default:
+        return ((row as unknown as Record<string, string | number | null>)[column] ?? -1) as string | number;
+    }
   }
 
   /** Each CVE's move from the order shown before; nothing on the first order of a scenario. */
