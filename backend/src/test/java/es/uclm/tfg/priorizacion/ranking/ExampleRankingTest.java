@@ -14,9 +14,9 @@ import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
 import es.uclm.tfg.priorizacion.risk.RiskParameters;
 
 /**
- * S1-9 and S1-14, last acceptance criterion: each strategy with the example scenario, the columns of the table of
- * expected orders in notas/s1-9-s1-14-preparacion-tdd.md. B goes first in S1, D in S2 and S6, and C, the only one in
- * KEV, in S3.
+ * S1-9, S1-11 and S1-14, last acceptance criterion: each strategy with the example scenario, the columns of the table
+ * of expected orders in notas/s1-9-s1-14-preparacion-tdd.md. B goes first in S1, D in S2 and S6, and C, the only one in
+ * KEV, in S3 and S4.
  */
 class ExampleRankingTest {
 
@@ -39,6 +39,16 @@ class ExampleRankingTest {
 		MarismaRiskEngine engine = new MarismaRiskEngine(RiskParameters.defaults(RankingExamples.T));
 
 		assertThat(order(new MarismaRiskStrategy(engine, controls))).containsExactly("C", "E", "B", "D", "A", "F");
+	}
+
+	/**
+	 * S1-11: without CISA's points they are approximated. C, in KEV, is "Act"; the rest are reached from the network
+	 * without an account by a service valued high, so "Attend", ordered by EPSS (D, then E and B tied at 0.10, E older,
+	 * then A). F, without CVSS, has no data.
+	 */
+	@Test
+	void s4PutsTheCveInKevFirstAndOrdersTheRestByEpss() {
+		assertThat(order(new SsvcStrategy(RankingExamples.T))).containsExactly("C", "D", "E", "B", "A", "F");
 	}
 
 	/** Like S2 without the severity: C goes ahead of E and B, and F, without CVSS, is ordered by its EPSS. */
