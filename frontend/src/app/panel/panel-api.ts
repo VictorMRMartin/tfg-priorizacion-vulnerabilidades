@@ -31,6 +31,21 @@ export interface RankingParameters {
   exposureIsolated: number;
 }
 
+/** Defaults of the backend: decisions D4 (exposure), D5 (8.8 calculated) and D8 (the worst dimension). */
+export const DEFAULT_PARAMETERS: RankingParameters = {
+  strategy: 'S3',
+  date: null,
+  risk: 'RESIDUAL',
+  mode: 'CALCULATED',
+  aggregation: 'MAX',
+  weightC: 1,
+  weightI: 1,
+  weightA: 1,
+  exposureDmz: 1,
+  exposureLan: 0.5,
+  exposureIsolated: 0.1,
+};
+
 /** GET /api/ranking (backend web/RankingView) */
 export interface RankingView {
   scenario: string;
