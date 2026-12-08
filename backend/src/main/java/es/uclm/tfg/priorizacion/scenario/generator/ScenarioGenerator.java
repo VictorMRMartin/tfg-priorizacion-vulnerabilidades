@@ -39,7 +39,7 @@ public class ScenarioGenerator {
 
 	private static final Logger log = LoggerFactory.getLogger(ScenarioGenerator.class);
 
-	private static final DateTimeFormatter SPANISH_DATE =
+	static final DateTimeFormatter SPANISH_DATE =
 			DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
 
 	private final AppProperties properties;

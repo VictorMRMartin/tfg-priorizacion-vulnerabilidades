@@ -39,7 +39,7 @@ class ScenarioGeneratorTest {
 		List<Integer> picks = new ArrayList<>();
 		for (int count : counts) {
 			List<FunctionCatalog.Candidate> candidates = IntStream.range(0, count)
-					.mapToObj(k -> new FunctionCatalog.Candidate("c" + k, null, null))
+					.mapToObj(k -> new FunctionCatalog.Candidate("c" + k, null, null, null))
 					.toList();
 			picks.add(candidates.indexOf(ScenarioGenerator.pick(candidates, random)));
 		}
