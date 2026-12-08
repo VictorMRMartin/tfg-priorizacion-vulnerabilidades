@@ -2,6 +2,7 @@ package es.uclm.tfg.priorizacion.config;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.LocalDate;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -24,9 +25,17 @@ public record AppProperties(String dataDir, String scenariosDir, Nvd nvd, Epss e
 
 	/**
 	 * NVD API settings. delay is the pause between requests without an API key, delayWithKey the pause with one;
-	 * application.properties explains both values.
+	 * application.properties explains both values. snapshot is the day whose saved answers are reused (null = today).
 	 */
-	public record Nvd(String baseUrl, String apiKey, Duration delay, Duration delayWithKey) {
+	public record Nvd(String baseUrl, String apiKey, Duration delay, Duration delayWithKey, LocalDate snapshot) {
+
+		/**
+		 * The day of the NVD answers to use: they are saved in data/raw/nvd/&lt;day&gt;/ and asked again only if
+		 * missing, so the same catalogue loaded with the same day always gets the same CVEs (RNF-01).
+		 */
+		public LocalDate snapshotDate() {
+			return snapshot != null ? snapshot : LocalDate.now();
+		}
 
 		/** True when an API key is set (NVD_API_KEY environment variable). */
 		public boolean hasApiKey() {

@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,7 +53,8 @@ public class NvdClient {
 	 * <li>GET {baseUrl}/cves/2.0?cpeName={cpe}&isVulnerable&resultsPerPage=2000&startIndex={n}</li>
 	 * <li>Page until startIndex >= totalResults; wait properties.nvd().requestDelay() between requests.</li>
 	 * <li>Send the apiKey header only if an API key is set.</li>
-	 * <li>Save every raw page under {dataDir}/raw/nvd/ so the run can be repeated offline.</li>
+	 * <li>Save every raw page under {dataDir}/raw/nvd/{snapshot day}/ and reuse it: a page already saved that day
+	 * is read from disk, not asked again.</li>
 	 * </ul>
 	 * @return the "cve" node of every item in "vulnerabilities"
 	 */
@@ -61,38 +63,32 @@ public class NvdClient {
 		int startIndex = 0;
 		int totalResults;
 		do {
-			waitForTurn();
-			String body = fetchPage(cpeName, startIndex);
-			saveRawPage(cpeName, startIndex, body);
+			int start = startIndex;
+			String fileName = fileName(cpeName) + "_" + start + ".json";
+			Optional<String> saved = readSaved("nvd", fileName);
+			String body = saved.orElseGet(() -> {
+				waitForTurn();
+				String answer = fetchPage(cpeName, start);
+				save("nvd", fileName, answer);
+				return answer;
+			});
 			Page page = parsePage(body);
 			cves.addAll(page.cves());
 			totalResults = page.totalResults();
-			log.info("NVD {}: {} of {} CVEs", cpeName, cves.size(), totalResults);
+			log.info("NVD {}: {} of {} CVEs{}", cpeName, cves.size(), totalResults,
+					saved.isPresent() ? " (saved answer of " + properties.nvd().snapshotDate() + ")" : "");
 			startIndex += RESULTS_PER_PAGE;
 		} while (startIndex < totalResults);
 		return cves;
 	}
 
 	/**
-	 * Names in the NVD CPE dictionary that match a partial CPE, e.g. cpe:2.3:a:apache:http_server:2.4.63.
-	 * GET {baseUrl}/cpes/2.0?cpeMatchString={match}; deprecated names are left out. The raw answer is saved
-	 * under {dataDir}/raw/nvd-cpe/. Used to build the scenarios, not by the strategies.
+	 * Names in the NVD CPE dictionary that match a partial CPE, e.g. cpe:2.3:a:apache:http_server:2.4.63;
+	 * deprecated names are left out. Used to build the scenarios, not by the strategies.
 	 */
 	public List<String> findCpeNames(String matchString) {
-		waitForTurn();
-		AppProperties.Nvd nvd = properties.nvd();
-		String body = restClient.get()
-				.uri(uri -> uri.path("/cpes/2.0").queryParam("cpeMatchString", matchString).build())
-				.headers(headers -> {
-					if (nvd.hasApiKey()) {
-						headers.set("apiKey", nvd.apiKey());
-					}
-				})
-				.retrieve()
-				.body(String.class);
-		save("nvd-cpe", matchString.replaceAll("[^A-Za-z0-9._-]", "_") + ".json", body);
 		List<String> names = new ArrayList<>();
-		for (JsonNode product : jsonMapper.readTree(body).path("products")) {
+		for (JsonNode product : jsonMapper.readTree(findCpeAnswer(matchString)).path("products")) {
 			JsonNode cpe = product.path("cpe");
 			if (!cpe.path("deprecated").asBoolean()) {
 				names.add(cpe.path("cpeName").asString());
@@ -100,6 +96,30 @@ public class NvdClient {
 		}
 		log.info("NVD CPE {}: {} names", matchString, names.size());
 		return names;
+	}
+
+	/**
+	 * The NVD CPE dictionary's answer for a partial CPE, as raw JSON with every name, its date and whether it is
+	 * deprecated: GET {baseUrl}/cpes/2.0?cpeMatchString={match} (up to 10000 names). Saved under
+	 * {dataDir}/raw/nvd-cpe/{snapshot day}/ and reused like the CVE pages.
+	 */
+	public String findCpeAnswer(String matchString) {
+		String fileName = fileName(matchString) + ".json";
+		return readSaved("nvd-cpe", fileName).orElseGet(() -> {
+			waitForTurn();
+			AppProperties.Nvd nvd = properties.nvd();
+			String body = restClient.get()
+					.uri(uri -> uri.path("/cpes/2.0").queryParam("cpeMatchString", matchString).build())
+					.headers(headers -> {
+						if (nvd.hasApiKey()) {
+							headers.set("apiKey", nvd.apiKey());
+						}
+					})
+					.retrieve()
+					.body(String.class);
+			save("nvd-cpe", fileName, body);
+			return body;
+		});
 	}
 
 	/**
@@ -197,16 +217,33 @@ public class NvdClient {
 		return new Page(root.path("totalResults").asInt(), cves);
 	}
 
-	/**
-	 * Saves a page as {dataDir}/raw/nvd/{cpe}_{startIndex}.json, so we can look at what NVD sent.
-	 * Windows doesn't allow ':' or '*' in file names, so they become '_'.
-	 */
-	private void saveRawPage(String cpeName, int startIndex, String body) {
-		save("nvd", cpeName.replaceAll("[^A-Za-z0-9._-]", "_") + "_" + startIndex + ".json", body);
+	/** A CPE as a file name: Windows doesn't allow ':' or '*' in file names, so they become '_'. */
+	private static String fileName(String cpe) {
+		return cpe.replaceAll("[^A-Za-z0-9._-]", "_");
 	}
 
+	/** {dataDir}/raw/{subfolder}/{snapshot day}/, where the answers of that day are saved. */
+	private Path folder(String subfolder) {
+		return properties.dataPath().resolve("raw").resolve(subfolder)
+				.resolve(properties.nvd().snapshotDate().toString());
+	}
+
+	/** The answer saved that day under this name, if there is one. */
+	private Optional<String> readSaved(String subfolder, String fileName) {
+		Path file = folder(subfolder).resolve(fileName);
+		if (!Files.isRegularFile(file)) {
+			return Optional.empty();
+		}
+		try {
+			return Optional.of(Files.readString(file));
+		} catch (IOException e) {
+			throw new UncheckedIOException("Could not read the saved NVD answer " + file, e);
+		}
+	}
+
+	/** Saves an answer so we can look at what NVD sent and reuse it. */
 	private void save(String subfolder, String fileName, String body) {
-		Path folder = properties.dataPath().resolve("raw").resolve(subfolder);
+		Path folder = folder(subfolder);
 		try {
 			Files.createDirectories(folder);
 			Files.writeString(folder.resolve(fileName), body);
