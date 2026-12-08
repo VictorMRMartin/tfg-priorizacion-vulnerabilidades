@@ -56,9 +56,12 @@ public class SsvcStrategy implements PrioritizationStrategy {
 
 	private Optional<SsvcDecision> decision(Candidate candidate) {
 		Cve cve = candidate.cve();
-		boolean automatable = cve.getSsvcAutomatable() != null ? cve.getSsvcAutomatable() : automatableFromCvss(cve);
+		Boolean automatable = cve.getSsvcAutomatable() != null ? cve.getSsvcAutomatable() : automatableFromCvss(cve);
 		SsvcTechnicalImpact technicalImpact = cve.getSsvcTechnicalImpact() != null ? cve.getSsvcTechnicalImpact()
 				: technicalImpactFromCvss(cve);
+		if (automatable == null || technicalImpact == null) {
+			return Optional.empty();
+		}
 		return Optional.of(SsvcTree.decide(exploitation(candidate), automatable, technicalImpact,
 				MissionWellbeing.of(candidate.services())));
 	}
@@ -76,13 +79,22 @@ public class SsvcStrategy implements PrioritizationStrategy {
 		return cisa != null ? cisa : SsvcExploitation.NONE;
 	}
 
-	/** Without CISA's point: automatable if it is attacked from the network without an account. */
-	private static boolean automatableFromCvss(Cve cve) {
+	/** Without CISA's point: automatable if it is attacked from the network without an account; null without CVSS. */
+	private static Boolean automatableFromCvss(Cve cve) {
+		if (cve.getAttackVector() == null || cve.getPrivilegesRequired() == null) {
+			return null;
+		}
 		return cve.getAttackVector() == AttackVector.NETWORK && cve.getPrivilegesRequired() == CvssImpact.NONE;
 	}
 
-	/** Without CISA's point: total if the attacker gets both confidentiality and integrity (high), partial if not. */
+	/**
+	 * Without CISA's point: total if the attacker gets both confidentiality and integrity (high), partial if not; null
+	 * without CVSS.
+	 */
 	private static SsvcTechnicalImpact technicalImpactFromCvss(Cve cve) {
+		if (cve.getConfidentialityImpact() == null || cve.getIntegrityImpact() == null) {
+			return null;
+		}
 		return cve.getConfidentialityImpact() == CvssImpact.HIGH && cve.getIntegrityImpact() == CvssImpact.HIGH
 				? SsvcTechnicalImpact.TOTAL
 				: SsvcTechnicalImpact.PARTIAL;
