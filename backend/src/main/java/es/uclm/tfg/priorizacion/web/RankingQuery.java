@@ -24,6 +24,7 @@ import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.VulnerabilityManagementMode;
 import es.uclm.tfg.priorizacion.ranking.Candidate;
 import es.uclm.tfg.priorizacion.ranking.Candidates;
+import es.uclm.tfg.priorizacion.ranking.EpssOnlyStrategy;
 import es.uclm.tfg.priorizacion.ranking.MarismaRiskStrategy;
 import es.uclm.tfg.priorizacion.ranking.PrioritizationStrategy;
 import es.uclm.tfg.priorizacion.ranking.Ranking;
@@ -69,7 +70,7 @@ public class RankingQuery {
 	}
 
 	/**
-	 * @param strategyId S1, S2 or S3
+	 * @param strategyId S1, S2, S3 or S6
 	 * @param date T; the reference date of the scenario if null
 	 * @param s3 the parameters of S3; only used with S3
 	 * @throws ResponseStatusException 404 if the scenario does not exist, 400 for an unknown strategy or without T
@@ -105,8 +106,9 @@ public class RankingQuery {
 			case "S2" -> new SeverityByEpssStrategy();
 			case "S3" -> new MarismaRiskStrategy(new MarismaRiskEngine(s3.riskParameters(referenceDate)),
 					controls(scenarioCode, services, findings, s3.mode()), s3.view());
+			case "S6" -> new EpssOnlyStrategy();
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					"Unknown strategy '" + id + "' (S1, S2 or S3)");
+					"Unknown strategy '" + id + "' (S1, S2, S3 or S6)");
 		};
 	}
 

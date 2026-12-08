@@ -60,7 +60,19 @@ export class PanelPage {
         'Valor del servicio × probabilidad (EPSS, o 100 % si está en KEV) × vulnerabilidad (exposición y ' +
         'controles), de 1 a 500. Una CVE en varios servicios cuenta con el mayor.',
     },
+    {
+      id: 'S6',
+      name: 'solo EPSS',
+      hint: 'Solo la probabilidad de que la CVE se explote en 30 días, sin su gravedad: compárala con S2 para ver cuánto aporta el CVSS.',
+    },
   ];
+  /** How many decimals the score of each strategy shows: CVSS and MARISMA risk with 1, the products and EPSS with more. */
+  protected readonly scoreFormat: Record<StrategyId, string> = {
+    S1: '1.1-1',
+    S2: '1.3-3',
+    S3: '1.1-1',
+    S6: '1.3-5',
+  };
   protected readonly levels: { value: MageritLevel; label: string }[] = [
     { value: 'VERY_LOW', label: 'MB' },
     { value: 'LOW', label: 'B' },

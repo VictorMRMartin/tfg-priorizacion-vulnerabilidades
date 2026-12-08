@@ -129,6 +129,20 @@ class RankingControllerTest {
 				.andExpect(jsonPath("$.cves[0].score").value(3.75));
 	}
 
+	/** S1-14: S6 orders by the EPSS alone, so F, without CVSS, still gets a place by its EPSS of 0.05. */
+	@Test
+	void s6OrdersByTheEpssAlone() throws Exception {
+		mvc.perform(get("/api/ranking").param("scenario", CODE).param("strategy", "S6"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.strategy").value("S6"))
+				.andExpect(jsonPath("$.strategyName").value("solo EPSS"))
+				.andExpect(jsonPath("$.cves[*].cve").value(contains("CVE-2099-000D",
+						"CVE-2099-000C", "CVE-2099-000E", "CVE-2099-000B", "CVE-2099-000F", "CVE-2099-000A")))
+				.andExpect(jsonPath("$.cves[0].score").value(0.5))
+				.andExpect(jsonPath("$.cves[4].noData").value(false))
+				.andExpect(jsonPath("$.cves[0].level").doesNotExist());
+	}
+
 	/** Acceptance criterion: the parameters of the strategy. With the pure risk, D goes up to second. */
 	@Test
 	void theParametersOfS3ChangeTheOrder() throws Exception {

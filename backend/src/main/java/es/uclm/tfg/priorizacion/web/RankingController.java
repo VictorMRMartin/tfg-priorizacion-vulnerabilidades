@@ -25,7 +25,7 @@ public class RankingController {
 	}
 
 	/**
-	 * GET /api/ranking?scenario=...&strategy=S1|S2|S3: the CVEs of the scenario in the order of the strategy, as on
+	 * GET /api/ranking?scenario=...&strategy=S1|S2|S3|S6: the CVEs of the scenario in the order of the strategy, as on
 	 * day T (date=YYYY-MM-DD, the scenario's own if not given). S3 also takes risk=RESIDUAL|PURE,
 	 * mode=CALCULATED|DECLARED (8.8), aggregation=MAX|WEIGHTED_SUM, weightC, weightI and weightA, and exposureDmz,
 	 * exposureLan and exposureIsolated; the defaults are those of decisions D4, D5 and D8.

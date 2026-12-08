@@ -14,7 +14,7 @@ import es.uclm.tfg.priorizacion.scenario.BusinessService;
  * The order of the CVEs of a scenario with one strategy (S1-9), as GET /api/ranking answers it.
  *
  * @param scenario the scenario code
- * @param strategy S1, S2 or S3
+ * @param strategy S1, S2, S3 or S6
  * @param strategyName what it orders by, e.g. "riesgo MARISMA"
  * @param referenceDate the day T the order is worked out for
  * @param cves the CVEs, in order

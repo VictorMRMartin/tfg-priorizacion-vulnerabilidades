@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-/** S1 (gravedad, CVSS), S2 (CVSS × EPSS) or S3 (riesgo MARISMA). */
-export type StrategyId = 'S1' | 'S2' | 'S3';
+/** S1 (gravedad, CVSS), S2 (CVSS × EPSS), S3 (riesgo MARISMA) or S6 (solo EPSS). */
+export type StrategyId = 'S1' | 'S2' | 'S3' | 'S6';
 export type RiskView = 'RESIDUAL' | 'PURE';
 export type VulnerabilityManagementMode = 'CALCULATED' | 'DECLARED';
 export type Aggregation = 'MAX' | 'WEIGHTED_SUM';
