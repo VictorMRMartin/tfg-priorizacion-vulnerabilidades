@@ -45,4 +45,15 @@ class EpssOnlyStrategyTest {
 		assertThat(ranking.get(1).noData()).isFalse();
 	}
 
+	/** Decision 4: without EPSS the probability is 0, so E without EPSS goes behind A (0.02), still with a score. */
+	@Test
+	void withoutEpssTheProbabilityIs0() {
+		Candidate eWithoutEpss = examples.candidate(examples.e().cve(), null, null, examples.ubuntu);
+
+		List<RankedCve> ranking = Ranking.of(s6, List.of(eWithoutEpss, examples.a()));
+
+		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000A", "CVE-2099-000E");
+		assertThat(ranking.get(1).score()).isZero();
+	}
+
 }
