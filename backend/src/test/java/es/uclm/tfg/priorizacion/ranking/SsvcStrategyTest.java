@@ -12,6 +12,9 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import es.uclm.tfg.priorizacion.vulnerability.AttackVector;
+import es.uclm.tfg.priorizacion.vulnerability.CvssImpact;
+
 /**
  * S1-11: S4 (SSVC) orders by CISA's action (Act, Attend, Track*, Track) and, within each action, by EPSS. Every
  * example CVE reaches a service valued high (A or MA), so mission and well-being is high for all of them.
@@ -82,6 +85,42 @@ class SsvcStrategyTest {
 		assertThat(s4.label(a)).isEqualTo("Act");
 		assertThat(s4.label(d)).isEqualTo("Track*");
 		assertThat(new EpssOnlyStrategy().label(a)).isNull();
+	}
+
+	/**
+	 * The example CVEs have no CISA points, so they are approximated. Exploitation: active if in KEV on day T, none
+	 * otherwise. C (in KEV) is "Act" and A (not in KEV) "Attend"; both are reached from the network without an account
+	 * and have high confidentiality and integrity.
+	 */
+	@Test
+	void withoutCisasPointsTheExploitationComesFromKev() {
+		assertThat(s4.label(examples.c())).isEqualTo("Act");
+		assertThat(s4.label(examples.a())).isEqualTo("Attend");
+	}
+
+	/** Automatable if it is attacked from the network without an account: A needing an account is not, so "Track*". */
+	@Test
+	void withoutCisasPointsItIsAutomatableFromTheNetworkWithoutAnAccount() {
+		Candidate a = examples.a();
+		a.cve().setCvssMetrics(CvssImpact.HIGH, CvssImpact.HIGH, CvssImpact.HIGH, AttackVector.NETWORK, CvssImpact.LOW);
+
+		assertThat(s4.label(a)).isEqualTo("Track*");
+	}
+
+	/**
+	 * Total impact if confidentiality and integrity are both high. C attacked locally (not automatable) is "Act" with
+	 * total impact and "Attend" when it only touches availability.
+	 */
+	@Test
+	void withoutCisasPointsTheImpactIsTotalIfConfidentialityAndIntegrityAreHigh() {
+		Candidate c = examples.c();
+		c.cve().setCvssMetrics(CvssImpact.HIGH, CvssImpact.HIGH, CvssImpact.HIGH, AttackVector.LOCAL, CvssImpact.NONE);
+		Candidate cOnlyAvailability = examples.c();
+		cOnlyAvailability.cve().setCvssMetrics(CvssImpact.NONE, CvssImpact.NONE, CvssImpact.HIGH, AttackVector.LOCAL,
+				CvssImpact.NONE);
+
+		assertThat(s4.label(c)).isEqualTo("Act");
+		assertThat(s4.label(cOnlyAvailability)).isEqualTo("Attend");
 	}
 
 }
