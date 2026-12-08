@@ -14,9 +14,9 @@ import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
 import es.uclm.tfg.priorizacion.risk.RiskParameters;
 
 /**
- * S1-9, last acceptance criterion: each strategy with the example scenario, the columns of the table of expected
- * orders in notas/s1-9-s1-14-preparacion-tdd.md. Each one puts a different CVE first: B in S1, D in S2 and C, the
- * only one in KEV, in S3.
+ * S1-9 and S1-14, last acceptance criterion: each strategy with the example scenario, the columns of the table of
+ * expected orders in notas/s1-9-s1-14-preparacion-tdd.md. B goes first in S1, D in S2 and S6, and C, the only one in
+ * KEV, in S3.
  */
 class ExampleRankingTest {
 
@@ -39,6 +39,12 @@ class ExampleRankingTest {
 		MarismaRiskEngine engine = new MarismaRiskEngine(RiskParameters.defaults(RankingExamples.T));
 
 		assertThat(order(new MarismaRiskStrategy(engine, controls))).containsExactly("C", "E", "B", "D", "A", "F");
+	}
+
+	/** Like S2 without the severity: C goes ahead of E and B, and F, without CVSS, is ordered by its EPSS. */
+	@Test
+	void s6PutsTheMostLikelyToBeExploitedFirst() {
+		assertThat(order(new EpssOnlyStrategy())).containsExactly("D", "C", "E", "B", "F", "A");
 	}
 
 	/** The last letter of each CVE id, in the order of the strategy. */
