@@ -13,6 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import es.uclm.tfg.priorizacion.config.AppProperties;
 import tools.jackson.databind.JsonNode;
@@ -99,6 +100,39 @@ public class NvdClient {
 		}
 		log.info("NVD CPE {}: {} names", matchString, names.size());
 		return names;
+	}
+
+	/**
+	 * One page of the NVD CPE dictionary, as the raw JSON text: GET {baseUrl}/cpes/2.0?cpeMatchString={match}
+	 * &resultsPerPage={size}&startIndex={n}. NVD allows pages of up to 10000 names. Waits its turn like every
+	 * request and retries twice (10 s, 20 s) when NVD fails, as it sometimes does under load. The caller saves it.
+	 */
+	public String findCpePage(String matchString, int startIndex, int resultsPerPage) {
+		AppProperties.Nvd nvd = properties.nvd();
+		for (int attempt = 1;; attempt++) {
+			waitForTurn();
+			try {
+				return restClient.get()
+						.uri(uri -> uri.path("/cpes/2.0")
+								.queryParam("cpeMatchString", matchString)
+								.queryParam("resultsPerPage", resultsPerPage)
+								.queryParam("startIndex", startIndex)
+								.build())
+						.headers(headers -> {
+							if (nvd.hasApiKey()) {
+								headers.set("apiKey", nvd.apiKey());
+							}
+						})
+						.retrieve()
+						.body(String.class);
+			} catch (RestClientException e) {
+				if (attempt == 3) {
+					throw e;
+				}
+				log.warn("NVD CPE {} from {} failed ({}), retrying", matchString, startIndex, e.getMessage());
+				sleep(Duration.ofSeconds(10L * attempt));
+			}
+		}
 	}
 
 	/**

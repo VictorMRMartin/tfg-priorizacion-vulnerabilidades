@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * otherwise read "../data" as a resource of the web app and fail.
  */
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(String dataDir, String scenariosDir, Nvd nvd, Epss epss, Kev kev) {
+public record AppProperties(String dataDir, String scenariosDir, Nvd nvd, Epss epss, Kev kev, AssetBase assetBase) {
 
 	/** Folder for downloads and outputs (relative to where the app runs, backend/). */
 	public Path dataPath() {
@@ -44,6 +44,17 @@ public record AppProperties(String dataDir, String scenariosDir, Nvd nvd, Epss e
 	}
 
 	public record Kev(String url) {
+	}
+
+	/**
+	 * Sources of the asset base: the GitHub API (to list the linuxhw/DMI folders; githubToken is optional and only
+	 * needed when the listing isn't saved yet) and the endoflife.date products file.
+	 */
+	public record AssetBase(String githubApiUrl, String githubToken, String endoflifeUrl) {
+
+		public boolean hasGithubToken() {
+			return githubToken != null && !githubToken.isBlank();
+		}
 	}
 
 }
