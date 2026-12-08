@@ -82,10 +82,13 @@ public class Component {
 		this.webApplication = true;
 	}
 
-	/** This component and every layer under it, down to the device: [Apache, Ubuntu, firmware, server]. */
+	/**
+	 * This component and every layer under it, down to the device: [Apache, Ubuntu, firmware, server]. Through the
+	 * getter: a layer not loaded yet is a lazy proxy, whose own field is always null.
+	 */
 	public List<Component> stack() {
 		List<Component> stack = new ArrayList<>();
-		for (Component layer = this; layer != null && !stack.contains(layer); layer = layer.runsOn) {
+		for (Component layer = this; layer != null && !stack.contains(layer); layer = layer.getRunsOn()) {
 			stack.add(layer);
 		}
 		return stack;

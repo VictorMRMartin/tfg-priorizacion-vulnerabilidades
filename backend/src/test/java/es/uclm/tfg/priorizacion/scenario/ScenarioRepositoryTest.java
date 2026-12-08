@@ -65,6 +65,21 @@ class ScenarioRepositoryTest {
 		assertThat(web.getExposure()).isEqualTo(Exposure.DMZ);
 	}
 
+	/**
+	 * The layer under a component is loaded lazily: the stack has to go down to the device even when the layers
+	 * under it are not loaded yet, as when the ranking reads a big scenario.
+	 */
+	@Test
+	void theStackGoesDownThroughLayersNotLoadedYet() {
+		Scenario scenario = scenarioRepository.saveAndFlush(ScenarioExamples.layered());
+		Long apacheId = scenario.getComponents().get(3).getId();
+		entityManager.clear();
+
+		Component apache = componentRepository.findById(apacheId).orElseThrow();
+
+		assertThat(apache.stack()).extracting(Component::getCode).containsExactly("C04", "C03", "C02", "C01");
+	}
+
 	/** S1-7 (migration V4): which programs are web applications is kept. */
 	@Test
 	void savesWhichProgramsAreWebApplications() {
