@@ -32,4 +32,17 @@ class EpssOnlyStrategyTest {
 		assertThat(ranking).extracting(RankedCve::cveId).containsExactly("CVE-2099-000E", "CVE-2099-000B");
 	}
 
+	/**
+	 * Decision 4: S6 does not need the CVSS. F, not analysed by NVD yet, is ordered by its EPSS (0.05), between C and
+	 * A, and is not marked "sin datos" as it is in S1, S2 and S3.
+	 */
+	@Test
+	void s6DoesNotNeedTheCvss() {
+		List<RankedCve> ranking = Ranking.of(s6, List.of(examples.a(), examples.f(), examples.c()));
+
+		assertThat(ranking).extracting(RankedCve::cveId)
+				.containsExactly("CVE-2099-000C", "CVE-2099-000F", "CVE-2099-000A");
+		assertThat(ranking.get(1).noData()).isFalse();
+	}
+
 }
