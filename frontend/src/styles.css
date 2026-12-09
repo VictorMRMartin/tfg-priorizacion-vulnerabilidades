@@ -119,7 +119,9 @@ a {
   font-size: 11px;
 }
 
+/* border-box: the padding goes inside the window's height, or the last 48 px are cut off under the window */
 .content {
+  box-sizing: border-box;
   padding: 16px 24px 32px;
 }
 
