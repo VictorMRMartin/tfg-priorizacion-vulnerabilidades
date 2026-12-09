@@ -4,32 +4,77 @@
   "sector": "pyme",
   "referenceDate": "2026-05-01",
   "seed": 42,
-  "assets": [
+  "services": [
     {
-      "code": "A01",
-      "businessFunction": "servidor-web",
-      "assetType": "servidor",
-      "cpe": "cpe:2.3:a:apache:http_server:2.4.58:*:*:*:*:*:*:*",
-      "version": "2.4.58",
-      "versionSource": "manual",
-      "exposure": "DMZ",
+      "code": "S01",
+      "name": "Web corporativa",
       "confidentiality": "MEDIUM",
       "integrity": "HIGH",
       "availability": "HIGH",
-      "criticality": "HIGH"
+      "exposure": "DMZ",
+      "components": ["C04"],
+      "controls": {
+        "VULNERABILITY_MANAGEMENT": 50,
+        "NETWORK_SEGREGATION": 100,
+        "SECURE_AUTHENTICATION": 50,
+        "WEB_APPLICATION_FIREWALL": 100
+      }
     },
     {
-      "code": "A02",
-      "businessFunction": "acceso-remoto",
-      "assetType": "servidor",
-      "cpe": "cpe:2.3:a:openbsd:openssh:9.6:-:*:*:*:*:*:*",
-      "version": "9.6",
-      "versionSource": "manual",
-      "exposure": "DMZ",
+      "code": "S02",
+      "name": "Acceso remoto",
       "confidentiality": "HIGH",
       "integrity": "HIGH",
       "availability": "MEDIUM",
-      "criticality": "HIGH"
+      "exposure": "DMZ",
+      "components": ["C05"],
+      "controls": {
+        "VULNERABILITY_MANAGEMENT": 50,
+        "NETWORK_SEGREGATION": 50,
+        "SECURE_AUTHENTICATION": 100
+      }
+    }
+  ],
+  "components": [
+    {
+      "code": "C01",
+      "name": "Dell PowerEdge R240",
+      "cpe": "cpe:2.3:h:dell:poweredge_r240:-:*:*:*:*:*:*:*",
+      "version": "-",
+      "versionSource": "manual"
+    },
+    {
+      "code": "C02",
+      "name": "Firmware del PowerEdge R240",
+      "cpe": "cpe:2.3:o:dell:poweredge_r240_firmware:2.16.0:*:*:*:*:*:*:*",
+      "version": "2.16.0",
+      "versionSource": "manual",
+      "runsOn": "C01"
+    },
+    {
+      "code": "C03",
+      "name": "Ubuntu 22.04 LTS",
+      "cpe": "cpe:2.3:o:canonical:ubuntu_linux:22.04:*:*:*:lts:*:*:*",
+      "version": "22.04",
+      "versionSource": "manual",
+      "runsOn": "C02"
+    },
+    {
+      "code": "C04",
+      "name": "Apache HTTP Server",
+      "cpe": "cpe:2.3:a:apache:http_server:2.4.58:*:*:*:*:*:*:*",
+      "version": "2.4.58",
+      "versionSource": "manual",
+      "runsOn": "C03",
+      "webApplication": true
+    },
+    {
+      "code": "C05",
+      "name": "OpenSSH",
+      "cpe": "cpe:2.3:a:openbsd:openssh:9.6:-:*:*:*:*:*:*",
+      "version": "9.6",
+      "versionSource": "manual",
+      "runsOn": "C03"
     }
   ]
 }

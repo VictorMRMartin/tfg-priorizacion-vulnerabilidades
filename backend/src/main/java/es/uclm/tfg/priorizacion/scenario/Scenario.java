@@ -11,8 +11,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 
-/** Evaluation scenario: assets of one organisation at reference date T. */
+/** Evaluation scenario: the services and components of one organisation at reference date T. */
 @Entity
 public class Scenario {
 
@@ -35,7 +36,12 @@ public class Scenario {
 	private Instant createdAt = Instant.now();
 
 	@OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
-	private List<Asset> assets = new ArrayList<>();
+	@OrderBy("code")
+	private List<BusinessService> services = new ArrayList<>();
+
+	@OneToMany(mappedBy = "scenario", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("code")
+	private List<Component> components = new ArrayList<>();
 
 	protected Scenario() {
 	}
@@ -48,9 +54,18 @@ public class Scenario {
 		this.seed = seed;
 	}
 
-	public void addAsset(Asset asset) {
-		assets.add(asset);
-		asset.setScenario(this);
+	/** Adds the component to this scenario and returns it, so its layers can be set next. */
+	public Component addComponent(Component component) {
+		components.add(component);
+		component.setScenario(this);
+		return component;
+	}
+
+	/** Adds the service to this scenario and returns it, so its components can be added next. */
+	public BusinessService addService(BusinessService service) {
+		services.add(service);
+		service.setScenario(this);
+		return service;
 	}
 
 	public Long getId() {
@@ -81,8 +96,12 @@ public class Scenario {
 		return createdAt;
 	}
 
-	public List<Asset> getAssets() {
-		return assets;
+	public List<BusinessService> getServices() {
+		return services;
+	}
+
+	public List<Component> getComponents() {
+		return components;
 	}
 
 }

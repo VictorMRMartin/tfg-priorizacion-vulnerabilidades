@@ -1,0 +1,989 @@
+{
+  "code" : "pequena",
+  "name" : "Pyme pequeña",
+  "sector" : "pyme",
+  "referenceDate" : "2026-05-01",
+  "seed" : 42,
+  "services" : [ {
+    "code" : "S01",
+    "name" : "Web corporativa",
+    "confidentiality" : "MEDIUM",
+    "integrity" : "HIGH",
+    "availability" : "HIGH",
+    "exposure" : "DMZ",
+    "components" : [ "C0004", "C0005", "C0006" ],
+    "controls" : {
+      "VULNERABILITY_MANAGEMENT" : 50,
+      "NETWORK_SEGREGATION" : 50,
+      "SECURE_AUTHENTICATION" : 50,
+      "WEB_APPLICATION_FIREWALL" : 50
+    }
+  }, {
+    "code" : "S02",
+    "name" : "Correo",
+    "confidentiality" : "HIGH",
+    "integrity" : "MEDIUM",
+    "availability" : "MEDIUM",
+    "exposure" : "DMZ",
+    "components" : [ "C0007", "C0008" ],
+    "controls" : {
+      "VULNERABILITY_MANAGEMENT" : 50,
+      "NETWORK_SEGREGATION" : 50,
+      "SECURE_AUTHENTICATION" : 50,
+      "WEB_APPLICATION_FIREWALL" : 50
+    }
+  }, {
+    "code" : "S03",
+    "name" : "Ficheros compartidos",
+    "confidentiality" : "HIGH",
+    "integrity" : "MEDIUM",
+    "availability" : "MEDIUM",
+    "exposure" : "LAN",
+    "components" : [ "C0013" ],
+    "controls" : {
+      "VULNERABILITY_MANAGEMENT" : 50,
+      "NETWORK_SEGREGATION" : 50,
+      "SECURE_AUTHENTICATION" : 50
+    }
+  }, {
+    "code" : "S04",
+    "name" : "Acceso remoto de administración",
+    "confidentiality" : "HIGH",
+    "integrity" : "HIGH",
+    "availability" : "MEDIUM",
+    "exposure" : "DMZ",
+    "components" : [ "C0009", "C0014" ],
+    "controls" : {
+      "VULNERABILITY_MANAGEMENT" : 50,
+      "NETWORK_SEGREGATION" : 50,
+      "SECURE_AUTHENTICATION" : 50
+    }
+  }, {
+    "code" : "S05",
+    "name" : "Puestos de trabajo",
+    "confidentiality" : "HIGH",
+    "integrity" : "MEDIUM",
+    "availability" : "MEDIUM",
+    "exposure" : "LAN",
+    "components" : [ "C0018", "C0019", "C0023", "C0024", "C0028", "C0029", "C0033", "C0034", "C0038", "C0039", "C0043", "C0044", "C0048", "C0049", "C0053", "C0054", "C0058", "C0059", "C0063", "C0064", "C0068", "C0069", "C0073", "C0074", "C0078", "C0079", "C0083", "C0084", "C0088", "C0089", "C0093", "C0094", "C0098", "C0099", "C0103", "C0104", "C0108", "C0109", "C0113", "C0114" ],
+    "controls" : {
+      "VULNERABILITY_MANAGEMENT" : 50,
+      "NETWORK_SEGREGATION" : 50,
+      "SECURE_AUTHENTICATION" : 50
+    }
+  } ],
+  "components" : [ {
+    "code" : "C0001",
+    "name" : "Servidor web y de correo · Lenovo System x3550 M5: -[8869AC1]-",
+    "cpe" : "cpe:2.3:h:lenovo:system_x3550_m5:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Server/Lenovo/System/System x3550 M5: -[8869AC1]-",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0002",
+    "name" : "Servidor web y de correo · firmware de System x3550 M5: -[8869AC1]-",
+    "cpe" : "cpe:2.3:o:lenovo:system_x3550_m5_firmware:5.30:*:*:*:*:*:*:*",
+    "version" : "5.30",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2019-04-29); aproximada",
+    "runsOn" : "C0001",
+    "webApplication" : false
+  }, {
+    "code" : "C0003",
+    "name" : "Servidor web y de correo · Ubuntu 24.04",
+    "cpe" : "cpe:2.3:o:canonical:ubuntu_linux:24.04:*:*:*:lts:*:*:*",
+    "version" : "24.04",
+    "versionSource" : "endoflife.date: rama 24.04 (2024-04-25); su última corrección salió después del 2025-05-01, aproximada",
+    "runsOn" : "C0002",
+    "webApplication" : false
+  }, {
+    "code" : "C0004",
+    "name" : "Servidor web y de correo · wordpress 6.8.1 (Tienda online (CMS))",
+    "cpe" : "cpe:2.3:a:wordpress:wordpress:6.8.1:*:*:*:*:*:*:*",
+    "version" : "6.8.1",
+    "versionSource" : "git:https://github.com/WordPress/WordPress tag 6.8.1 (2025-04-30)",
+    "runsOn" : "C0003",
+    "webApplication" : true
+  }, {
+    "code" : "C0005",
+    "name" : "Servidor web y de correo · http server 2.4.63 (Servidor web)",
+    "cpe" : "cpe:2.3:a:apache:http_server:2.4.63:*:*:*:*:*:*:*",
+    "version" : "2.4.63",
+    "versionSource" : "git:https://github.com/apache/httpd tag 2.4.63 (2025-01-23)",
+    "runsOn" : "C0003",
+    "webApplication" : true
+  }, {
+    "code" : "C0006",
+    "name" : "Servidor web y de correo · php 8.4.6 (Intérprete del lenguaje de la web)",
+    "cpe" : "cpe:2.3:a:php:php:8.4.6:-:*:*:*:*:*:*",
+    "version" : "8.4.6",
+    "versionSource" : "git:https://github.com/php/php-src tag php-8.4.6 (2025-04-08)",
+    "runsOn" : "C0003",
+    "webApplication" : false
+  }, {
+    "code" : "C0007",
+    "name" : "Servidor web y de correo · postfix 3.10.2 (Servidor de correo)",
+    "cpe" : "cpe:2.3:a:postfix:postfix:3.10.2:*:*:*:*:*:*:*",
+    "version" : "3.10.2",
+    "versionSource" : "git:https://github.com/vdukhovni/postfix tag v3.10.2 (2025-04-23)",
+    "runsOn" : "C0003",
+    "webApplication" : false
+  }, {
+    "code" : "C0008",
+    "name" : "Servidor web y de correo · webmail 1.6.10 (Correo web)",
+    "cpe" : "cpe:2.3:a:roundcube:webmail:1.6.10:*:*:*:*:*:*:*",
+    "version" : "1.6.10",
+    "versionSource" : "git:https://github.com/roundcube/roundcubemail tag 1.6.10 (2025-02-08)",
+    "runsOn" : "C0003",
+    "webApplication" : true
+  }, {
+    "code" : "C0009",
+    "name" : "Servidor web y de correo · openssh 10.0p2 (Acceso remoto de administración (SSH))",
+    "cpe" : "cpe:2.3:a:openbsd:openssh:10.0:p2:*:*:*:*:*:*",
+    "version" : "10.0p2",
+    "versionSource" : "git:https://github.com/openssh/openssh-portable tag V_10_0_P2 (2025-04-10)",
+    "runsOn" : "C0003",
+    "webApplication" : false
+  }, {
+    "code" : "C0010",
+    "name" : "Servidor de ficheros · Dell PowerEdge C6520",
+    "cpe" : "cpe:2.3:h:dell:poweredge_c6520:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Server/Dell/PowerEdge/PowerEdge C6520",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0011",
+    "name" : "Servidor de ficheros · firmware de PowerEdge C6520",
+    "cpe" : "cpe:2.3:o:dell:poweredge_c6520_firmware:1.13.2:*:*:*:*:*:*:*",
+    "version" : "1.13.2",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2025-01-27); aproximada",
+    "runsOn" : "C0010",
+    "webApplication" : false
+  }, {
+    "code" : "C0012",
+    "name" : "Servidor de ficheros · Red Hat Enterprise Linux 9",
+    "cpe" : "cpe:2.3:o:redhat:enterprise_linux:9.0:*:*:*:*:*:*:*",
+    "version" : "9.0",
+    "versionSource" : "endoflife.date: rama 9 (2022-05-18); su última corrección salió después del 2025-05-01, aproximada",
+    "runsOn" : "C0011",
+    "webApplication" : false
+  }, {
+    "code" : "C0013",
+    "name" : "Servidor de ficheros · samba 4.22.1 (Ficheros compartidos)",
+    "cpe" : "cpe:2.3:a:samba:samba:4.22.1:*:*:*:*:*:*:*",
+    "version" : "4.22.1",
+    "versionSource" : "git:https://github.com/samba-team/samba tag samba-4.22.1 (2025-04-17)",
+    "runsOn" : "C0012",
+    "webApplication" : false
+  }, {
+    "code" : "C0014",
+    "name" : "Servidor de ficheros · openssh 10.0p2 (Acceso remoto de administración (SSH))",
+    "cpe" : "cpe:2.3:a:openbsd:openssh:10.0:p2:*:*:*:*:*:*",
+    "version" : "10.0p2",
+    "versionSource" : "git:https://github.com/openssh/openssh-portable tag V_10_0_P2 (2025-04-10)",
+    "runsOn" : "C0012",
+    "webApplication" : false
+  }, {
+    "code" : "C0015",
+    "name" : "Puesto 01 · Hewlett-Packard EliteBook 735 G6",
+    "cpe" : "cpe:2.3:h:hp:elitebook_735_g6:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Hewlett-Packard/EliteBook/EliteBook 735 G6",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0016",
+    "name" : "Puesto 01 · firmware de EliteBook 735 G6",
+    "cpe" : "cpe:2.3:o:hp:elitebook_735_g6_firmware:5.5.21.1099:*:*:*:*:*:*:*",
+    "version" : "5.5.21.1099",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2020-07-28); aproximada",
+    "runsOn" : "C0015",
+    "webApplication" : false
+  }, {
+    "code" : "C0017",
+    "name" : "Puesto 01 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0016",
+    "webApplication" : false
+  }, {
+    "code" : "C0018",
+    "name" : "Puesto 01 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0017",
+    "webApplication" : false
+  }, {
+    "code" : "C0019",
+    "name" : "Puesto 01 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0017",
+    "webApplication" : false
+  }, {
+    "code" : "C0020",
+    "name" : "Puesto 02 · Lenovo ThinkPad T450s 20BWS0FD00",
+    "cpe" : "cpe:2.3:h:lenovo:thinkpad_t450s:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Lenovo/ThinkPad/ThinkPad T450s 20BWS0FD00",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0021",
+    "name" : "Puesto 02 · firmware de ThinkPad T450s 20BWS0FD00",
+    "cpe" : "cpe:2.3:o:lenovo:thinkpad_t450s_firmware:6.0.8924.1:*:*:*:*:*:*:*",
+    "version" : "6.0.8924.1",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-01-04); aproximada",
+    "runsOn" : "C0020",
+    "webApplication" : false
+  }, {
+    "code" : "C0022",
+    "name" : "Puesto 02 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0021",
+    "webApplication" : false
+  }, {
+    "code" : "C0023",
+    "name" : "Puesto 02 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0022",
+    "webApplication" : false
+  }, {
+    "code" : "C0024",
+    "name" : "Puesto 02 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0022",
+    "webApplication" : false
+  }, {
+    "code" : "C0025",
+    "name" : "Puesto 03 · Hewlett-Packard ProDesk 400 G5 SFF",
+    "cpe" : "cpe:2.3:h:hp:prodesk_400_g5:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Hewlett-Packard/ProDesk/ProDesk 400 G5 SFF",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0026",
+    "name" : "Puesto 03 · firmware de ProDesk 400 G5 SFF",
+    "cpe" : "cpe:2.3:o:hp:prodesk_400_g5_firmware:02.20.01:*:*:*:*:*:*:*",
+    "version" : "02.20.01",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-06-29); aproximada",
+    "runsOn" : "C0025",
+    "webApplication" : false
+  }, {
+    "code" : "C0027",
+    "name" : "Puesto 03 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0026",
+    "webApplication" : false
+  }, {
+    "code" : "C0028",
+    "name" : "Puesto 03 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0027",
+    "webApplication" : false
+  }, {
+    "code" : "C0029",
+    "name" : "Puesto 03 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0027",
+    "webApplication" : false
+  }, {
+    "code" : "C0030",
+    "name" : "Puesto 04 · Lenovo ThinkPad T430s 2356CTO",
+    "cpe" : "cpe:2.3:h:lenovo:thinkpad_t430s:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Lenovo/ThinkPad/ThinkPad T430s 2356CTO",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0031",
+    "name" : "Puesto 04 · firmware de ThinkPad T430s 2356CTO",
+    "cpe" : "cpe:2.3:o:lenovo:thinkpad_t430s_firmware:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "diccionario CPE de NVD: ninguna versión conocida el 2025-05-01",
+    "runsOn" : "C0030",
+    "webApplication" : false
+  }, {
+    "code" : "C0032",
+    "name" : "Puesto 04 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0031",
+    "webApplication" : false
+  }, {
+    "code" : "C0033",
+    "name" : "Puesto 04 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0032",
+    "webApplication" : false
+  }, {
+    "code" : "C0034",
+    "name" : "Puesto 04 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0032",
+    "webApplication" : false
+  }, {
+    "code" : "C0035",
+    "name" : "Puesto 05 · Dell Inspiron 7391",
+    "cpe" : "cpe:2.3:h:dell:inspiron_7391:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Dell/Inspiron/Inspiron 7391",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0036",
+    "name" : "Puesto 05 · firmware de Inspiron 7391",
+    "cpe" : "cpe:2.3:o:dell:inspiron_7391_firmware:1.18.0:*:*:*:*:*:*:*",
+    "version" : "1.18.0",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-02-08); aproximada",
+    "runsOn" : "C0035",
+    "webApplication" : false
+  }, {
+    "code" : "C0037",
+    "name" : "Puesto 05 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0036",
+    "webApplication" : false
+  }, {
+    "code" : "C0038",
+    "name" : "Puesto 05 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0037",
+    "webApplication" : false
+  }, {
+    "code" : "C0039",
+    "name" : "Puesto 05 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0037",
+    "webApplication" : false
+  }, {
+    "code" : "C0040",
+    "name" : "Puesto 06 · Lenovo ThinkPad E470 20H20003BR",
+    "cpe" : "cpe:2.3:h:lenovo:thinkpad_e470:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Lenovo/ThinkPad/ThinkPad E470 20H20003BR",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0041",
+    "name" : "Puesto 06 · firmware de ThinkPad E470 20H20003BR",
+    "cpe" : "cpe:2.3:o:lenovo:thinkpad_e470_firmware:2020-07-10:*:*:*:*:*:*:*",
+    "version" : "2020-07-10",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2020-08-17); aproximada",
+    "runsOn" : "C0040",
+    "webApplication" : false
+  }, {
+    "code" : "C0042",
+    "name" : "Puesto 06 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0041",
+    "webApplication" : false
+  }, {
+    "code" : "C0043",
+    "name" : "Puesto 06 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0042",
+    "webApplication" : false
+  }, {
+    "code" : "C0044",
+    "name" : "Puesto 06 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0042",
+    "webApplication" : false
+  }, {
+    "code" : "C0045",
+    "name" : "Puesto 07 · Hewlett-Packard ZBook 15 G5 QEB19B",
+    "cpe" : "cpe:2.3:h:hp:zbook_15_g5:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Hewlett-Packard/ZBook/ZBook 15 G5 QEB19B",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0046",
+    "name" : "Puesto 07 · firmware de ZBook 15 G5 QEB19B",
+    "cpe" : "cpe:2.3:o:hp:zbook_15_g5_firmware:5.5.21.1099:*:*:*:*:*:*:*",
+    "version" : "5.5.21.1099",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2020-07-28); aproximada",
+    "runsOn" : "C0045",
+    "webApplication" : false
+  }, {
+    "code" : "C0047",
+    "name" : "Puesto 07 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0046",
+    "webApplication" : false
+  }, {
+    "code" : "C0048",
+    "name" : "Puesto 07 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0047",
+    "webApplication" : false
+  }, {
+    "code" : "C0049",
+    "name" : "Puesto 07 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0047",
+    "webApplication" : false
+  }, {
+    "code" : "C0050",
+    "name" : "Puesto 08 · Hewlett-Packard Z640 Workstation",
+    "cpe" : "cpe:2.3:h:hp:z640_workstation:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Hewlett-Packard/Z640/Z640 Workstation",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0051",
+    "name" : "Puesto 08 · firmware de Z640 Workstation",
+    "cpe" : "cpe:2.3:o:hp:z640_workstation_firmware:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "diccionario CPE de NVD: ninguna versión conocida el 2025-05-01",
+    "runsOn" : "C0050",
+    "webApplication" : false
+  }, {
+    "code" : "C0052",
+    "name" : "Puesto 08 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0051",
+    "webApplication" : false
+  }, {
+    "code" : "C0053",
+    "name" : "Puesto 08 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0052",
+    "webApplication" : false
+  }, {
+    "code" : "C0054",
+    "name" : "Puesto 08 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0052",
+    "webApplication" : false
+  }, {
+    "code" : "C0055",
+    "name" : "Puesto 09 · Dell XPS 15 9510",
+    "cpe" : "cpe:2.3:h:dell:xps_15_9510:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Dell/XPS/XPS 15 9510",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0056",
+    "name" : "Puesto 09 · firmware de XPS 15 9510",
+    "cpe" : "cpe:2.3:o:dell:xps_15_9510_firmware:1.28.0:*:*:*:*:*:*:*",
+    "version" : "1.28.0",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2025-02-06); aproximada",
+    "runsOn" : "C0055",
+    "webApplication" : false
+  }, {
+    "code" : "C0057",
+    "name" : "Puesto 09 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0056",
+    "webApplication" : false
+  }, {
+    "code" : "C0058",
+    "name" : "Puesto 09 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0057",
+    "webApplication" : false
+  }, {
+    "code" : "C0059",
+    "name" : "Puesto 09 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0057",
+    "webApplication" : false
+  }, {
+    "code" : "C0060",
+    "name" : "Puesto 10 · Dell Inspiron 13 5320",
+    "cpe" : "cpe:2.3:h:dell:inspiron_13_5320:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Dell/Inspiron/Inspiron 13 5320",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0061",
+    "name" : "Puesto 10 · firmware de Inspiron 13 5320",
+    "cpe" : "cpe:2.3:o:dell:inspiron_13_5320_firmware:1.18.0:*:*:*:*:*:*:*",
+    "version" : "1.18.0",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2025-02-06); aproximada",
+    "runsOn" : "C0060",
+    "webApplication" : false
+  }, {
+    "code" : "C0062",
+    "name" : "Puesto 10 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0061",
+    "webApplication" : false
+  }, {
+    "code" : "C0063",
+    "name" : "Puesto 10 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0062",
+    "webApplication" : false
+  }, {
+    "code" : "C0064",
+    "name" : "Puesto 10 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0062",
+    "webApplication" : false
+  }, {
+    "code" : "C0065",
+    "name" : "Puesto 11 · Hewlett-Packard ProBook 440 G8 Notebook PC",
+    "cpe" : "cpe:2.3:h:hp:probook_440_g8:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Hewlett-Packard/ProBook/ProBook 440 G8 Notebook PC",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0066",
+    "name" : "Puesto 11 · firmware de ProBook 440 G8 Notebook PC",
+    "cpe" : "cpe:2.3:o:hp:probook_440_g8_firmware:01.10.00:*:*:*:*:*:*:*",
+    "version" : "01.10.00",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-02-10); aproximada",
+    "runsOn" : "C0065",
+    "webApplication" : false
+  }, {
+    "code" : "C0067",
+    "name" : "Puesto 11 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0066",
+    "webApplication" : false
+  }, {
+    "code" : "C0068",
+    "name" : "Puesto 11 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0067",
+    "webApplication" : false
+  }, {
+    "code" : "C0069",
+    "name" : "Puesto 11 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0067",
+    "webApplication" : false
+  }, {
+    "code" : "C0070",
+    "name" : "Puesto 12 · Hewlett-Packard ProDesk 405 G4 Desktop Mini",
+    "cpe" : "cpe:2.3:h:hp:prodesk_405_g4_desktop_mini:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Hewlett-Packard/ProDesk/ProDesk 405 G4 Desktop Mini",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0071",
+    "name" : "Puesto 12 · firmware de ProDesk 405 G4 Desktop Mini",
+    "cpe" : "cpe:2.3:o:hp:prodesk_405_g4_desktop_mini_firmware:02.20.00:*:*:*:*:*:*:*",
+    "version" : "02.20.00",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-02-10); aproximada",
+    "runsOn" : "C0070",
+    "webApplication" : false
+  }, {
+    "code" : "C0072",
+    "name" : "Puesto 12 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0071",
+    "webApplication" : false
+  }, {
+    "code" : "C0073",
+    "name" : "Puesto 12 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0072",
+    "webApplication" : false
+  }, {
+    "code" : "C0074",
+    "name" : "Puesto 12 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0072",
+    "webApplication" : false
+  }, {
+    "code" : "C0075",
+    "name" : "Puesto 13 · Dell Vostro 7590",
+    "cpe" : "cpe:2.3:h:dell:vostro_7590:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Dell/Vostro/Vostro 7590",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0076",
+    "name" : "Puesto 13 · firmware de Vostro 7590",
+    "cpe" : "cpe:2.3:o:dell:vostro_7590_firmware:1.21.0:*:*:*:*:*:*:*",
+    "version" : "1.21.0",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-08-22); aproximada",
+    "runsOn" : "C0075",
+    "webApplication" : false
+  }, {
+    "code" : "C0077",
+    "name" : "Puesto 13 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0076",
+    "webApplication" : false
+  }, {
+    "code" : "C0078",
+    "name" : "Puesto 13 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0077",
+    "webApplication" : false
+  }, {
+    "code" : "C0079",
+    "name" : "Puesto 13 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0077",
+    "webApplication" : false
+  }, {
+    "code" : "C0080",
+    "name" : "Puesto 14 · Dell OptiPlex 3070",
+    "cpe" : "cpe:2.3:h:dell:optiplex_3070:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Dell/OptiPlex/OptiPlex 3070",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0081",
+    "name" : "Puesto 14 · firmware de OptiPlex 3070",
+    "cpe" : "cpe:2.3:o:dell:optiplex_3070_firmware:1.26.0:*:*:*:*:*:*:*",
+    "version" : "1.26.0",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2024-08-05); aproximada",
+    "runsOn" : "C0080",
+    "webApplication" : false
+  }, {
+    "code" : "C0082",
+    "name" : "Puesto 14 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0081",
+    "webApplication" : false
+  }, {
+    "code" : "C0083",
+    "name" : "Puesto 14 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0082",
+    "webApplication" : false
+  }, {
+    "code" : "C0084",
+    "name" : "Puesto 14 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0082",
+    "webApplication" : false
+  }, {
+    "code" : "C0085",
+    "name" : "Puesto 15 · Dell XPS 16 9640",
+    "cpe" : "cpe:2.3:h:dell:xps_16_9640:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Dell/XPS/XPS 16 9640",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0086",
+    "name" : "Puesto 15 · firmware de XPS 16 9640",
+    "cpe" : "cpe:2.3:o:dell:xps_16_9640_firmware:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "diccionario CPE de NVD: ninguna versión conocida el 2025-05-01",
+    "runsOn" : "C0085",
+    "webApplication" : false
+  }, {
+    "code" : "C0087",
+    "name" : "Puesto 15 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0086",
+    "webApplication" : false
+  }, {
+    "code" : "C0088",
+    "name" : "Puesto 15 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0087",
+    "webApplication" : false
+  }, {
+    "code" : "C0089",
+    "name" : "Puesto 15 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0087",
+    "webApplication" : false
+  }, {
+    "code" : "C0090",
+    "name" : "Puesto 16 · Lenovo IdeaCentre T540-15ICK G 90LW00ATUS",
+    "cpe" : "cpe:2.3:h:lenovo:ideacentre_t540-15ick:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Lenovo/IdeaCentre/IdeaCentre T540-15ICK G 90LW00ATUS",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0091",
+    "name" : "Puesto 16 · firmware de IdeaCentre T540-15ICK G 90LW00ATUS",
+    "cpe" : "cpe:2.3:o:lenovo:ideacentre_t540-15ick_firmware:o4kkt16a:*:*:*:*:*:*:*",
+    "version" : "o4kkt16a",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-02-08); aproximada",
+    "runsOn" : "C0090",
+    "webApplication" : false
+  }, {
+    "code" : "C0092",
+    "name" : "Puesto 16 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0091",
+    "webApplication" : false
+  }, {
+    "code" : "C0093",
+    "name" : "Puesto 16 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0092",
+    "webApplication" : false
+  }, {
+    "code" : "C0094",
+    "name" : "Puesto 16 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0092",
+    "webApplication" : false
+  }, {
+    "code" : "C0095",
+    "name" : "Puesto 17 · Hewlett-Packard EliteBook 840r G4",
+    "cpe" : "cpe:2.3:h:hp:elitebook_840r_g4:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Notebook/Hewlett-Packard/EliteBook/EliteBook 840r G4",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0096",
+    "name" : "Puesto 17 · firmware de EliteBook 840r G4",
+    "cpe" : "cpe:2.3:o:hp:elitebook_840r_g4_firmware:01.21.01:*:*:*:*:*:*:*",
+    "version" : "01.21.01",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-02-10); aproximada",
+    "runsOn" : "C0095",
+    "webApplication" : false
+  }, {
+    "code" : "C0097",
+    "name" : "Puesto 17 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0096",
+    "webApplication" : false
+  }, {
+    "code" : "C0098",
+    "name" : "Puesto 17 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0097",
+    "webApplication" : false
+  }, {
+    "code" : "C0099",
+    "name" : "Puesto 17 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0097",
+    "webApplication" : false
+  }, {
+    "code" : "C0100",
+    "name" : "Puesto 18 · Hewlett-Packard EliteDesk 800 G5 TWR",
+    "cpe" : "cpe:2.3:h:hp:elitedesk_800_g5_twr:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Hewlett-Packard/EliteDesk/EliteDesk 800 G5 TWR",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0101",
+    "name" : "Puesto 18 · firmware de EliteDesk 800 G5 TWR",
+    "cpe" : "cpe:2.3:o:hp:elitedesk_800_g5_twr_firmware:02.04.02:*:*:*:*:*:*:*",
+    "version" : "02.04.02",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2020-02-11); aproximada",
+    "runsOn" : "C0100",
+    "webApplication" : false
+  }, {
+    "code" : "C0102",
+    "name" : "Puesto 18 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0101",
+    "webApplication" : false
+  }, {
+    "code" : "C0103",
+    "name" : "Puesto 18 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0102",
+    "webApplication" : false
+  }, {
+    "code" : "C0104",
+    "name" : "Puesto 18 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0102",
+    "webApplication" : false
+  }, {
+    "code" : "C0105",
+    "name" : "Puesto 19 · Lenovo ThinkStation P360 Tower 30FNS4J100",
+    "cpe" : "cpe:2.3:h:lenovo:thinkstation_p360:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Lenovo/ThinkStation/ThinkStation P360 Tower 30FNS4J100",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0106",
+    "name" : "Puesto 19 · firmware de ThinkStation P360 Tower 30FNS4J100",
+    "cpe" : "cpe:2.3:o:lenovo:thinkstation_p360_firmware:s0ekt43a:*:*:*:*:*:*:*",
+    "version" : "s0ekt43a",
+    "versionSource" : "diccionario CPE de NVD: la versión más alta conocida el 2025-05-01 (alta en NVD el 2023-06-13); aproximada",
+    "runsOn" : "C0105",
+    "webApplication" : false
+  }, {
+    "code" : "C0107",
+    "name" : "Puesto 19 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0106",
+    "webApplication" : false
+  }, {
+    "code" : "C0108",
+    "name" : "Puesto 19 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0107",
+    "webApplication" : false
+  }, {
+    "code" : "C0109",
+    "name" : "Puesto 19 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0107",
+    "webApplication" : false
+  }, {
+    "code" : "C0110",
+    "name" : "Puesto 20 · Hewlett-Packard Elite Tower 600 G9 Desktop PC",
+    "cpe" : "cpe:2.3:h:hp:elite_tower_600_g9_desktop_pc:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "base de activos: linuxhw/DMI Desktop/Hewlett-Packard/Elite/Elite Tower 600 G9 Desktop PC",
+    "runsOn" : null,
+    "webApplication" : false
+  }, {
+    "code" : "C0111",
+    "name" : "Puesto 20 · firmware de Elite Tower 600 G9 Desktop PC",
+    "cpe" : "cpe:2.3:o:hp:elite_tower_600_g9_desktop_pc_firmware:-:*:*:*:*:*:*:*",
+    "version" : "-",
+    "versionSource" : "diccionario CPE de NVD: ninguna versión conocida el 2025-05-01",
+    "runsOn" : "C0110",
+    "webApplication" : false
+  }, {
+    "code" : "C0112",
+    "name" : "Puesto 20 · Microsoft Windows 11-25h2-w",
+    "cpe" : "cpe:2.3:o:microsoft:windows_11_25h2:10.0.26200.7623:*:*:*:*:*:x64:*",
+    "version" : "10.0.26200.7623",
+    "versionSource" : "endoflife.date: rama 11-25h2-w (2025-09-30); diccionario CPE de NVD: la versión más alta de cpe:2.3:o:microsoft:windows_11_25h2 conocida el 2026-02-01 (alta en NVD el 2026-01-15); aproximada",
+    "runsOn" : "C0111",
+    "webApplication" : false
+  }, {
+    "code" : "C0113",
+    "name" : "Puesto 20 · Firefox 149",
+    "cpe" : "cpe:2.3:a:mozilla:firefox:149:*:*:*:*:*:*:*",
+    "version" : "149",
+    "versionSource" : "endoflife.date: rama 149 (2026-03-24); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0112",
+    "webApplication" : false
+  }, {
+    "code" : "C0114",
+    "name" : "Puesto 20 · LibreOffice 26.2",
+    "cpe" : "cpe:2.3:a:libreoffice:libreoffice:26.2:*:*:*:*:*:*:*",
+    "version" : "26.2",
+    "versionSource" : "endoflife.date: rama 26.2 (2026-02-04); su última corrección salió después del 2026-04-01, aproximada",
+    "runsOn" : "C0112",
+    "webApplication" : false
+  } ],
+  "assets" : [ ]
+}

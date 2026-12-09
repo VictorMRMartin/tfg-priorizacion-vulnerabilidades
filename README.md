@@ -1,5 +1,7 @@
 # Priorización de vulnerabilidades
 
+[![CI](https://github.com/VictorMRMartin/tfg-priorizacion-vulnerabilidades/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/VictorMRMartin/tfg-priorizacion-vulnerabilidades/actions/workflows/ci.yml)
+
 TFG (ESI-UCLM): importa NVD, EPSS y CISA KEV, relaciona las CVE con los activos de un escenario y compara
 estrategias de priorización (S1–S4).
 
@@ -25,10 +27,19 @@ Paquetes de `backend/src/main/java/es/uclm/tfg/priorizacion`:
 
 ## Ramas y commits
 
-Git Flow: `main` solo recibe lo cerrado al final de cada sprint (etiqueta `sprint-N`), `develop` integra el
-trabajo del sprint y cada historia se hace en una rama `feature/<id>-<nombre>` (por ejemplo
-`feature/S1-3-catalogo-activos`) que se une a `develop` al terminarla. Cada commit empieza por el identificador
-de la historia o tarea que avanza.
+Una rama por sprint. `main` solo tiene sprints cerrados. Cada sprint se trabaja en su rama `sprint/N`, que
+sale de `main` al empezar el sprint y se une a `main` al terminarlo, con un merge `--no-ff` que marca el cierre y
+la etiqueta `sprint-N`. Cada commit empieza por el identificador de la historia o tarea que avanza (por
+ejemplo `S1-3 Catálogo de hardware`).
+
+Al cerrar un sprint (aquí el 1):
+
+```
+git switch main
+git merge --no-ff sprint/1 -m "Cierre del sprint 1"
+git tag -a sprint-1 -m "Cierre del sprint 1"
+git switch -c sprint/2
+```
 
 ## Base de datos
 
@@ -62,7 +73,9 @@ la fecha de referencia de la plantilla. Con otra T, el código del escenario lle
 
 Sin argumentos arranca como servidor web en el puerto **8081** (el 8080 lo ocupa un servicio de Windows en el
 PC de desarrollo; se cambia con `PORT`), con una API de solo lectura: `GET /api/assets` y `GET /api/findings`.
-Clave de NVD opcional: variable `NVD_API_KEY` (sin clave funciona igual, con 6 s entre peticiones).
+Clave de NVD opcional: variable `NVD_API_KEY` (sin clave funciona igual, con 6 s entre peticiones; con clave,
+2 s). No se sube al repositorio: se crea con `setx NVD_API_KEY "<clave>"` y se abre una terminal nueva. Al
+arrancar, el log dice si la ha encontrado.
 
 `poc` deja en `data/`:
 

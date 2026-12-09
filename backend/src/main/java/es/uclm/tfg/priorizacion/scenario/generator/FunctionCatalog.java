@@ -24,8 +24,13 @@ public record FunctionCatalog(String description, List<Function> functions) {
 	 * @param repo       the project's Git repository, where the release tags and their dates come from
 	 * @param tagPattern regular expression of a release tag: group "v" is the version ('_' becomes '.'),
 	 *                   optional group "u" the update (OpenSSH's P1 becomes p1)
+	 * @param webApplication whether it is a web application, for the catalogues of S1-17 (optional, false if missing)
 	 */
-	public record Candidate(String cpe, String repo, String tagPattern) {
+	public record Candidate(String cpe, String repo, String tagPattern, Boolean webApplication) {
+
+		public boolean isWebApplication() {
+			return Boolean.TRUE.equals(webApplication);
+		}
 
 		/** vendor_product, used to name the version file and the Git cache. */
 		public String key() {

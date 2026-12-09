@@ -39,7 +39,7 @@ public class ScenarioGenerator {
 
 	private static final Logger log = LoggerFactory.getLogger(ScenarioGenerator.class);
 
-	private static final DateTimeFormatter SPANISH_DATE =
+	static final DateTimeFormatter SPANISH_DATE =
 			DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
 
 	private final AppProperties properties;
@@ -82,7 +82,8 @@ public class ScenarioGenerator {
 		boolean otherT = !t.equals(template.referenceDate());
 		String code = otherT ? template.code() + "-" + t.getYear() : template.code();
 		String name = otherT ? template.name() + " (T = " + SPANISH_DATE.format(t) + ")" : template.name();
-		ScenarioFile scenario = new ScenarioFile(code, name, template.sector(), t, usedSeed, assets);
+		ScenarioFile scenario = new ScenarioFile(code, name, template.sector(), t, usedSeed, List.of(), List.of(),
+				assets);
 		write(scenario, output);
 		return scenario;
 	}

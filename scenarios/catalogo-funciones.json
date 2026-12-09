@@ -1,13 +1,13 @@
 {
-  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: tipo de activo y productos candidatos, todos de código abierto con etiquetas de versión públicas en Git. Los productos propietarios (Windows, FortiGate, NAS) quedan fuera de esta primera versión porque sus fechas de versión irían en un fichero escrito a mano. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV.",
+  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: tipo de activo y productos candidatos, todos de código abierto con etiquetas de versión públicas en Git. Los productos propietarios (Windows, FortiGate, NAS) quedan fuera de esta primera versión porque sus fechas de versión irían en un fichero escrito a mano. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV. webApplication (S1-17) marca las aplicaciones web, para el control WAF de los catálogos generados.",
   "functions": [
     {
       "id": "tienda-online",
       "name": "Tienda online (CMS)",
       "assetType": "aplicacion",
       "candidates": [
-        { "cpe": "cpe:2.3:a:wordpress:wordpress", "repo": "https://github.com/WordPress/WordPress", "tagPattern": "^(?<v>\\d+\\.\\d+(\\.\\d+)?)$" },
-        { "cpe": "cpe:2.3:a:prestashop:prestashop", "repo": "https://github.com/PrestaShop/PrestaShop", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+(\\.\\d+)?)$" }
+        { "cpe": "cpe:2.3:a:wordpress:wordpress", "repo": "https://github.com/WordPress/WordPress", "tagPattern": "^(?<v>\\d+\\.\\d+(\\.\\d+)?)$", "webApplication": true },
+        { "cpe": "cpe:2.3:a:prestashop:prestashop", "repo": "https://github.com/PrestaShop/PrestaShop", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+(\\.\\d+)?)$", "webApplication": true }
       ]
     },
     {
@@ -15,8 +15,8 @@
       "name": "Servidor web",
       "assetType": "servidor",
       "candidates": [
-        { "cpe": "cpe:2.3:a:apache:http_server", "repo": "https://github.com/apache/httpd", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" },
-        { "cpe": "cpe:2.3:a:f5:nginx", "repo": "https://github.com/nginx/nginx", "tagPattern": "^release-(?<v>\\d+\\.\\d+\\.\\d+)$" }
+        { "cpe": "cpe:2.3:a:apache:http_server", "repo": "https://github.com/apache/httpd", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$", "webApplication": true },
+        { "cpe": "cpe:2.3:a:f5:nginx", "repo": "https://github.com/nginx/nginx", "tagPattern": "^release-(?<v>\\d+\\.\\d+\\.\\d+)$", "webApplication": true }
       ]
     },
     {
@@ -51,7 +51,7 @@
       "name": "Correo web",
       "assetType": "aplicacion",
       "candidates": [
-        { "cpe": "cpe:2.3:a:roundcube:webmail", "repo": "https://github.com/roundcube/roundcubemail", "tagPattern": "^v?(?<v>\\d+\\.\\d+\\.\\d+)$" }
+        { "cpe": "cpe:2.3:a:roundcube:webmail", "repo": "https://github.com/roundcube/roundcubemail", "tagPattern": "^v?(?<v>\\d+\\.\\d+\\.\\d+)$", "webApplication": true }
       ]
     },
     {
@@ -77,7 +77,7 @@
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:samba:samba", "repo": "https://github.com/samba-team/samba", "tagPattern": "^samba-(?<v>\\d+\\.\\d+\\.\\d+)$" },
-        { "cpe": "cpe:2.3:a:nextcloud:nextcloud_server", "repo": "https://github.com/nextcloud/server", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" }
+        { "cpe": "cpe:2.3:a:nextcloud:nextcloud_server", "repo": "https://github.com/nextcloud/server", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$", "webApplication": true }
       ]
     },
     {

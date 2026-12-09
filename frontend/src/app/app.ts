@@ -1,127 +1,80 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatListModule } from '@angular/material/list';
+import { MatSelectModule } from '@angular/material/select';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
 
-/** GET /api/assets (backend web/AssetView) */
-interface Asset {
-  scenario: string;
-  referenceDate: string;
-  code: string;
-  businessFunction: string;
-  vendor: string;
-  product: string;
-  version: string;
-  cpe: string;
-  exposure: string;
-  criticality: string;
-  cves: number;
-}
+import { ScenarioState } from './shared/scenario-state';
 
-/** GET /api/findings (backend web/FindingView) */
-interface Finding {
-  scenario: string;
-  asset: string;
-  cve: string;
-  published: string;
-  cvss: number | null;
-  cvssSource: string | null;
-  epss: number | null;
-  percentile: number | null;
-  kevDateAdded: string | null;
-  kevAtT: boolean;
-}
-
-/** One page: the scenario's assets with their products, and what NVD, EPSS and KEV say about their CVEs. */
+/**
+ * The frame of every page (S1-18): the top bar with the catalogue every page works on, the side menu (Catálogos,
+ * Activos, Vulnerabilidades and Panel) and the notices of the data sources (RNF-04).
+ */
 @Component({
   selector: 'app-root',
-  imports: [DecimalPipe],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatFormFieldModule,
+    MatListModule,
+    MatSelectModule,
+    MatSidenavModule,
+    MatToolbarModule,
+  ],
   template: `
-    <h1>Priorización de vulnerabilidades</h1>
-    <p class="hint">Datos guardados por la prueba de las fuentes (comando <code>poc</code>).</p>
+    <mat-toolbar class="topbar">
+      <span class="app-title">Priorización de vulnerabilidades</span>
+      <span class="spacer"></span>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="catalogue-select">
+        <mat-label>Catálogo</mat-label>
+        <mat-select [value]="state.code()" (selectionChange)="state.select($event.value)">
+          @for (s of state.scenarios(); track s.code) {
+            <mat-option [value]="s.code">{{ s.name }} · {{ s.code }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (state.current(); as c) {
+        <span class="t-date" title="Día de referencia: lo publicado después no existe aún para este catálogo">
+          T = {{ c.referenceDate }}</span>
+      }
+    </mat-toolbar>
 
-    <label class="filter">
-      Escenario
-      <select (change)="selectScenario($event)">
-        <option value="">Todos</option>
-        @for (s of scenarios(); track s) {
-          <option [value]="s">{{ s }}</option>
-        }
-      </select>
-    </label>
-
-    <h2>Activos y productos ({{ shownAssets().length }})</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Escenario</th><th>T</th><th>Activo</th><th>Función</th><th>Fabricante</th><th>Producto</th>
-          <th>Versión</th><th>Exposición</th><th>Criticidad</th><th class="num">CVE antes de T</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (a of shownAssets(); track a.scenario + a.code) {
-          <tr>
-            <td>{{ a.scenario }}</td><td>{{ a.referenceDate }}</td><td>{{ a.code }}</td>
-            <td>{{ a.businessFunction }}</td><td>{{ a.vendor }}</td><td>{{ a.product }}</td>
-            <td>{{ a.version }}</td><td>{{ a.exposure }}</td><td>{{ a.criticality }}</td>
-            <td class="num">{{ a.cves }}</td>
-          </tr>
-        } @empty {
-          <tr><td colspan="10">Sin datos. ¿Está arrancado el backend y se ha ejecutado <code>poc</code>?</td></tr>
-        }
-      </tbody>
-    </table>
-
-    <h2>CVE de cada activo ({{ shownFindings().length }})</h2>
-    <table>
-      <thead>
-        <tr>
-          <th>Escenario</th><th>Activo</th><th>CVE</th><th>Publicada</th><th class="num">CVSS</th><th>Fuente CVSS</th>
-          <th class="num">EPSS en T</th><th class="num">Percentil</th><th>KEV</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (f of shownFindings(); track f.scenario + f.asset + f.cve) {
-          <tr>
-            <td>{{ f.scenario }}</td>
-            <td>{{ f.asset }}</td>
-            <td><a [href]="'https://nvd.nist.gov/vuln/detail/' + f.cve" target="_blank">{{ f.cve }}</a></td>
-            <td>{{ f.published }}</td>
-            <td class="num">{{ f.cvss ?? '-' }}</td>
-            <td>{{ f.cvssSource ?? 'sin CVSS 3.1' }}</td>
-            <td class="num">{{ f.epss === null ? '-' : (f.epss | number: '1.5-5') }}</td>
-            <td class="num">{{ f.percentile === null ? '-' : (f.percentile | number: '1.3-3') }}</td>
-            <td>
-              @if (f.kevDateAdded) {
-                <span [class]="f.kevAtT ? 'kev' : 'kev after'">
-                  {{ f.kevAtT ? 'en T' : 'después de T' }} ({{ f.kevDateAdded }})
-                </span>
-              }
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <mat-sidenav-container class="shell">
+      <mat-sidenav mode="side" opened class="sidenav">
+        <mat-nav-list>
+          @for (item of menu; track item.path) {
+            <a mat-list-item [routerLink]="item.path" routerLinkActive #active="routerLinkActive"
+              [activated]="active.isActive">
+              <span matListItemTitle>{{ item.label }}</span>
+              <span matListItemLine class="menu-hint">{{ item.hint }}</span>
+            </a>
+          }
+        </mat-nav-list>
+        <footer>
+          <p>This product uses the NVD API but is not endorsed or certified by the NVD.</p>
+          <p>
+            EPSS: <a href="https://www.first.org/epss/" target="_blank" rel="noopener">FIRST</a>.
+            KEV: <a href="https://www.cisa.gov/known-exploited-vulnerabilities-catalog" target="_blank"
+              rel="noopener">CISA</a>.
+          </p>
+        </footer>
+      </mat-sidenav>
+      <mat-sidenav-content class="content">
+        <router-outlet />
+      </mat-sidenav-content>
+    </mat-sidenav-container>
   `,
 })
 export class App {
-  private readonly http = inject(HttpClient);
+  protected readonly state = inject(ScenarioState);
 
-  protected readonly assets = toSignal(this.http.get<Asset[]>('/api/assets'), { initialValue: [] });
-  protected readonly findings = toSignal(this.http.get<Finding[]>('/api/findings'), { initialValue: [] });
-
-  /** Scenario chosen in the selector; '' shows them all. */
-  protected readonly selected = signal('');
-
-  protected readonly scenarios = computed(() => [...new Set(this.assets().map((a) => a.scenario))]);
-  protected readonly shownAssets = computed(() =>
-    this.selected() ? this.assets().filter((a) => a.scenario === this.selected()) : this.assets(),
-  );
-  protected readonly shownFindings = computed(() =>
-    this.selected() ? this.findings().filter((f) => f.scenario === this.selected()) : this.findings(),
-  );
-
-  protected selectScenario(event: Event): void {
-    this.selected.set((event.target as HTMLSelectElement).value);
-  }
+  protected readonly menu = [
+    { path: '/catalogos', label: 'Catálogos', hint: 'Qué organización y qué día T' },
+    { path: '/activos', label: 'Activos', hint: 'Equipos, firmware, sistemas y programas' },
+    { path: '/vulnerabilidades', label: 'Vulnerabilidades', hint: 'Las CVE y su puesto en cada estrategia' },
+    { path: '/panel', label: 'Panel', hint: 'Parámetros y orden recalculado' },
+  ];
 }
