@@ -25,6 +25,13 @@ html {
   --mat-sys-title-small-font: var(--app-font);
 }
 
+/* Form fields one step lower than Material's 56 px (its density -2), so long forms such as the profile editor fit
+   better; :root wins over the theme's html */
+:root {
+  --mat-form-field-container-height: 48px;
+  --mat-form-field-container-vertical-padding: 12px;
+}
+
 body {
   margin: 0;
   font-family: var(--app-font);
@@ -102,27 +109,49 @@ a {
 }
 
 .sidenav {
-  width: 230px;
-  display: flex;
-  flex-direction: column;
+  width: 260px;
   border-right: 1px solid #dde1e6;
+  box-shadow: 4px 0 12px rgb(0 0 0 / 12%);
 }
 
 .menu-hint {
   font-size: 12px;
 }
 
-.sidenav footer {
-  margin-top: 24px;
-  padding: 0 16px;
-  color: #777;
-  font-size: 11px;
+/* The strip at the left edge that opens the menu: thin, but always there */
+.menu-edge {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  width: 24px;
+  height: 128px;
+  padding: 0;
+  border: 1px solid #b4bfcc;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  background: #cfd8e3;
+  color: #2f3a48;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.menu-edge:hover,
+.menu-edge:focus-visible {
+  background: #b9c5d3;
 }
 
 /* border-box: the padding goes inside the window's height, or the last 48 px are cut off under the window */
 .content {
   box-sizing: border-box;
-  padding: 16px 24px 32px;
+  padding: 16px 32px 32px;
+}
+
+.notices {
+  margin-top: 32px;
+  color: #777;
+  font-size: 11px;
 }
 
 /* Tables */
