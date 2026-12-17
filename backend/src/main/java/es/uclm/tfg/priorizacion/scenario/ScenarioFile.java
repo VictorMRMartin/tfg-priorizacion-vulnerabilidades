@@ -97,6 +97,11 @@ public record ScenarioFile(
 		return file;
 	}
 
+	/** The same catalogue under another code, e.g. the one written on the page «Generar catálogo» (S2-1). */
+	public ScenarioFile withCode(String newCode) {
+		return new ScenarioFile(newCode, name, sector, referenceDate, seed, services, components, assets);
+	}
+
 	/** The component with this code. */
 	public ComponentEntry component(String code) {
 		return components.stream().filter(c -> c.code().equals(code)).findFirst()

@@ -33,10 +33,12 @@ public record OrganizationProfile(
 	 * @param label            how the devices are named, numbered when there are several: "Puesto 03"
 	 * @param vendors          the makers to draw from, as equipment.csv names them (Dell, Hewlett-Packard...), each
 	 *                         as likely as the others; null = every maker with models of these types
+	 * @param excludeModels    regular expression of the models of these types that do not fit the group, e.g. the
+	 *                         IoT gateways that linuxhw files as Mini Pc are no workstations (S2-1); null = none
 	 * @param patchDelayMonths the patch delay of each layer of these devices; a missing one is the profile's
 	 */
 	public record DeviceGroup(String role, String label, int count, List<String> types, List<String> vendors,
-			List<SoftwareChoice> systems, List<String> functions, List<SoftwareChoice> programs,
+			String excludeModels, List<SoftwareChoice> systems, List<String> functions, List<SoftwareChoice> programs,
 			LayerDelays patchDelayMonths) {
 
 		public List<String> functions() {

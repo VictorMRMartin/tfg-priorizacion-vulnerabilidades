@@ -6,13 +6,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Random;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +53,9 @@ public class CatalogGenerator {
 
 	private static final Logger log = LoggerFactory.getLogger(CatalogGenerator.class);
 
+	/** A profile is named by its file: letters, digits and hyphens, so a code never leaves scenarios/perfiles/. */
+	private static final Pattern PROFILE_CODE = Pattern.compile("[a-z0-9-]+");
+
 	private final AppProperties properties;
 
 	private final JsonMapper jsonMapper;
@@ -83,13 +89,67 @@ public class CatalogGenerator {
 		List<CpeEntry> dictionary(String product);
 	}
 
+	/** The profiles of scenarios/perfiles/, from the smallest to the largest organization. */
+	public List<OrganizationProfile> profiles() {
+		Path folder = properties.scenariosPath().resolve("perfiles");
+		try (Stream<Path> files = Files.list(folder)) {
+			return files.filter(file -> file.getFileName().toString().endsWith(".json"))
+					.map(file -> jsonMapper.readValue(file.toFile(), OrganizationProfile.class))
+					.sorted(Comparator.comparingInt(CatalogGenerator::devices))
+					.toList();
+		} catch (IOException e) {
+			throw new UncheckedIOException("Could not list the profiles in " + folder, e);
+		}
+	}
+
+	/** How many devices an organization of this profile has. */
+	public static int devices(OrganizationProfile profile) {
+		return profile.devices().stream().mapToInt(OrganizationProfile.DeviceGroup::count).sum();
+	}
+
+	/**
+	 * The catalogue of a profile of scenarios/perfiles/, generated in memory and not written (S2-1, the preview of
+	 * the web page). NVD's answers are saved by day, so generating it again the same day asks NVD nothing.
+	 * @param profileCode e.g. pequena
+	 * @throws NoSuchElementException if there is no such profile
+	 */
+	public ScenarioFile catalogue(String profileCode, Long seed, LocalDate referenceDate) {
+		return catalogue(profilePath(profileCode), seed, referenceDate);
+	}
+
+	/** Writes the catalogue as scenarios/&lt;code&gt;/escenario.json, as the generate command does, and says where. */
+	public Path write(ScenarioFile catalogue) {
+		Path output = properties.scenariosPath().resolve(catalogue.code()).resolve("escenario.json");
+		write(catalogue, output);
+		return output;
+	}
+
+	/** True if scenarios/perfiles/ has a profile with this code. */
+	public boolean hasProfile(String profileCode) {
+		return PROFILE_CODE.matcher(profileCode).matches()
+				&& Files.isRegularFile(properties.scenariosPath().resolve("perfiles").resolve(profileCode + ".json"));
+	}
+
+	private Path profilePath(String profileCode) {
+		if (!hasProfile(profileCode)) {
+			throw new NoSuchElementException("There is no profile '" + profileCode + "' in scenarios/perfiles/");
+		}
+		return properties.scenariosPath().resolve("perfiles").resolve(profileCode + ".json");
+	}
+
 	/**
 	 * @param profilePath   the profile, e.g. ../scenarios/perfiles/pequena.json
 	 * @param output        where to write escenario.json
-	 * @param seed          seed for the draws; null = the profile's
+	 * @param seed          seed for the draws; null = the profile's. Another seed adds it to the code (pequena-s7).
 	 * @param referenceDate T; null = the profile's. Another T adds its year to the code (pequena-2025).
 	 */
 	public ScenarioFile generate(Path profilePath, Path output, Long seed, LocalDate referenceDate) {
+		ScenarioFile catalogue = catalogue(profilePath, seed, referenceDate);
+		write(catalogue, output);
+		return catalogue;
+	}
+
+	private ScenarioFile catalogue(Path profilePath, Long seed, LocalDate referenceDate) {
 		OrganizationProfile profile = jsonMapper.readValue(profilePath.toFile(), OrganizationProfile.class);
 		FunctionCatalog catalog = jsonMapper.readValue(
 				properties.scenariosPath().resolve("catalogo-funciones.json").toFile(), FunctionCatalog.class);
@@ -124,9 +184,7 @@ public class CatalogGenerator {
 				return FirmwareVersions.parse(jsonMapper.readTree(nvdClient.findCpeAnswer(product)));
 			}
 		};
-		ScenarioFile catalogue = build(profile, catalog, sources, seed, referenceDate);
-		write(catalogue, output);
-		return catalogue;
+		return build(profile, catalog, sources, seed, referenceDate);
 	}
 
 	/** The catalogue of this profile, checked as a scenario file; reads only what the sources give. */
@@ -146,10 +204,19 @@ public class CatalogGenerator {
 			services.add(builder.service("S%02d".formatted(services.size() + 1), spec));
 		}
 
+		// Another T or seed gives another code, so it does not replace the profile's catalogue (S2-1)
 		boolean otherT = !t.equals(profile.referenceDate());
-		String code = otherT ? profile.code() + "-" + t.getYear() : profile.code();
-		String name = otherT ? profile.name() + " (T = " + ScenarioGenerator.SPANISH_DATE.format(t) + ")"
-				: profile.name();
+		boolean otherSeed = profile.seed() == null || usedSeed != profile.seed();
+		String code = profile.code() + (otherT ? "-" + t.getYear() : "") + (otherSeed ? "-s" + usedSeed : "");
+		List<String> differences = new ArrayList<>();
+		if (otherT) {
+			differences.add("T = " + ScenarioGenerator.SPANISH_DATE.format(t));
+		}
+		if (otherSeed) {
+			differences.add("semilla " + usedSeed);
+		}
+		String name = differences.isEmpty() ? profile.name()
+				: profile.name() + " (" + String.join(", ", differences) + ")";
 		return new ScenarioFile(code, name, profile.sector(), t, usedSeed, services, builder.components, List.of())
 				.normalized();
 	}
@@ -219,16 +286,19 @@ public class CatalogGenerator {
 		/**
 		 * The models of the group's types that NVD knows with their firmware, by maker: the group's makers in its
 		 * order, or every maker in the order of the asset base. A maker is drawn first, then one of its models, so a
-		 * maker with thousands of models (Lenovo) is not drawn more often than the others.
+		 * maker with thousands of models (Lenovo) is not drawn more often than the others. The models the group
+		 * excludes (excludeModels) are left out.
 		 */
 		private Map<String, List<Equipment>> models(OrganizationProfile.DeviceGroup group) {
 			Map<String, List<Equipment>> byVendor = new LinkedHashMap<>();
 			if (group.vendors() != null) {
 				group.vendors().forEach(vendor -> byVendor.put(vendor, new ArrayList<>()));
 			}
+			Pattern excluded = group.excludeModels() == null ? null : Pattern.compile(group.excludeModels());
 			for (Equipment e : sources.equipment()) {
 				if (group.types().contains(e.type()) && e.hasFirmware()
-						&& (group.vendors() == null || group.vendors().contains(e.vendor()))) {
+						&& (group.vendors() == null || group.vendors().contains(e.vendor()))
+						&& (excluded == null || !excluded.matcher(e.model()).find())) {
 					byVendor.computeIfAbsent(e.vendor(), v -> new ArrayList<>()).add(e);
 				}
 			}
