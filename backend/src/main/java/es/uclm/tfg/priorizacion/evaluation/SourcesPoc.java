@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
@@ -71,7 +72,26 @@ public class SourcesPoc {
 		this.store = store;
 	}
 
-	public void run(Path scenarioFile) {
+	/** What a load is doing, for the web page that started it (S2-1); the command line does not listen. */
+	@FunctionalInterface
+	public interface Progress {
+
+		Progress NONE = (step, done, total) -> {
+		};
+
+		/** The load is at this step, with done of total things in it (components for NVD; 0 of 1 otherwise). */
+		void step(LoadStep step, int done, int total);
+	}
+
+	/** What a load left in the database. */
+	public record Result(String code, int components, int cves, int findings) {
+	}
+
+	public Result run(Path scenarioFile) {
+		return run(scenarioFile, Progress.NONE);
+	}
+
+	public Result run(Path scenarioFile, Progress progress) {
 		// 1. Read the scenario
 		ScenarioFile scenario = jsonMapper.readValue(scenarioFile.toFile(), ScenarioFile.class).normalized();
 		LocalDate t = scenario.referenceDate();
@@ -79,20 +99,25 @@ public class SourcesPoc {
 				scenario.services().size(), scenario.components().size(), scenarioFile.toAbsolutePath().normalize());
 
 		// 2. NVD: CVEs of each component's CPE, keeping those already published at T (00:00 UTC)
+		int total = scenario.components().size();
+		progress.step(LoadStep.NVD, 0, total);
 		Map<String, Cve> cves = new LinkedHashMap<>();
 		Map<String, List<String>> cveIdsByComponent = findCves(scenario.components(), t, nvdClient::findVulnerableCves,
-				cveMapper, cves);
+				cveMapper, cves, done -> progress.step(LoadStep.NVD, done, total));
 
 		// 3. EPSS of day T, only for our CVEs
+		progress.step(LoadStep.EPSS, 0, 1);
 		Map<String, EpssScore> epssByCve = epssReader.read(epssReader.download(t), cves::containsKey).stream()
 				.collect(Collectors.toMap(score -> score.getId().cveId(), Function.identity()));
 
 		// 4. KEV: today's catalog; dateAdded says whether each entry was there at T
+		progress.step(LoadStep.KEV, 0, 1);
 		List<KevEntry> kev = kevReader.read(kevReader.download());
 		Map<String, KevEntry> kevByCve = kev.stream()
 				.collect(Collectors.toMap(KevEntry::getCveId, Function.identity(), (first, second) -> first));
 
 		// 5. Save everything in PostgreSQL
+		progress.step(LoadStep.SAVE, 0, 1);
 		store.save(scenario, cves.values(), cveIdsByComponent, kev, List.copyOf(epssByCve.values()));
 
 		// 6. One row per finding -> CSV + summary
@@ -109,6 +134,7 @@ public class SourcesPoc {
 		log.info("Wrote {} rows to {}", rows.size(), csv.toAbsolutePath().normalize());
 
 		printSummary(scenario, servicesByComponent, rows);
+		return new Result(scenario.code(), scenario.components().size(), cves.size(), rows.size());
 	}
 
 	/**
@@ -120,6 +146,14 @@ public class SourcesPoc {
 	 */
 	static Map<String, List<String>> findCves(List<ScenarioFile.ComponentEntry> components, LocalDate t,
 			Function<String, List<JsonNode>> nvd, NvdCveMapper cveMapper, Map<String, Cve> cves) {
+		return findCves(components, t, nvd, cveMapper, cves, done -> {
+		});
+	}
+
+	/** The same, telling componentDone how many components are done after each one. */
+	static Map<String, List<String>> findCves(List<ScenarioFile.ComponentEntry> components, LocalDate t,
+			Function<String, List<JsonNode>> nvd, NvdCveMapper cveMapper, Map<String, Cve> cves,
+			IntConsumer componentDone) {
 		Instant startOfT = t.atStartOfDay(ZoneOffset.UTC).toInstant();
 		Map<String, List<JsonNode>> byCpe = new HashMap<>();
 		Map<String, List<String>> cveIdsByComponent = new LinkedHashMap<>();
@@ -137,6 +171,7 @@ public class SourcesPoc {
 			cveIdsByComponent.put(component.code(), ids);
 			log.info("{}: {} CVEs in NVD{}, {} published before T", component.code(), all.size(),
 					asked ? " (same CPE as before, not asked again)" : "", ids.size());
+			componentDone.accept(cveIdsByComponent.size());
 		}
 		return cveIdsByComponent;
 	}
