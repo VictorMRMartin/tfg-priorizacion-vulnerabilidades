@@ -11,6 +11,11 @@ export const routes: Routes = [
     title: 'Catálogos' + TITLE,
   },
   {
+    path: 'catalogos/generar',
+    loadComponent: () => import('./catalogs/generate-page').then((m) => m.GeneratePage),
+    title: 'Generar catálogo' + TITLE,
+  },
+  {
     path: 'activos',
     loadComponent: () => import('./assets/assets-page').then((m) => m.AssetsPage),
     title: 'Activos' + TITLE,
