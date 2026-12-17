@@ -13,6 +13,10 @@ export interface Profile {
   seed: number | null;
   devices: number;
   groups: { label: string; role: string; count: number }[];
+  /** The profile it was copied from in the page «Perfiles»; null = one of the profiles written by hand. */
+  basedOn: string | null;
+  /** How many services it has. */
+  services: number;
 }
 
 /** What to generate; null = the profile's (backend web/GenerationRequest). */

@@ -16,6 +16,21 @@ export const routes: Routes = [
     title: 'Generar catálogo' + TITLE,
   },
   {
+    path: 'perfiles',
+    loadComponent: () => import('./profiles/profiles-page').then((m) => m.ProfilesPage),
+    title: 'Perfiles' + TITLE,
+  },
+  {
+    path: 'perfiles/nuevo',
+    loadComponent: () => import('./profiles/profile-editor-page').then((m) => m.ProfileEditorPage),
+    title: 'Nuevo perfil' + TITLE,
+  },
+  {
+    path: 'perfiles/:code',
+    loadComponent: () => import('./profiles/profile-editor-page').then((m) => m.ProfileEditorPage),
+    title: 'Editar perfil' + TITLE,
+  },
+  {
     path: 'activos',
     loadComponent: () => import('./assets/assets-page').then((m) => m.AssetsPage),
     title: 'Activos' + TITLE,

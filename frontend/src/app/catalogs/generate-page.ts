@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -80,11 +80,15 @@ interface DeviceRow {
     </p>
 
     <section class="card">
-      <h3>1. Perfil</h3>
+      <div class="title-row">
+        <h3>1. Perfil</h3>
+        <a mat-button routerLink="/perfiles">Crear o editar perfiles</a>
+      </div>
       @if (profilesError()) {
         <p class="error">{{ profilesError() }}</p>
       }
-      <mat-button-toggle-group [value]="profileCode()" (change)="chooseProfile($event.value)" aria-label="Perfil">
+      <mat-button-toggle-group class="profiles" [value]="profileCode()" (change)="chooseProfile($event.value)"
+        aria-label="Perfil">
         @for (p of profiles(); track p.code) {
           <mat-button-toggle [value]="p.code">{{ p.name }} · {{ p.devices }} equipos</mat-button-toggle>
         }
@@ -282,6 +286,8 @@ interface DeviceRow {
     .card h3 { margin: 8px 0; }
     .card h4 { margin: 16px 0 6px; }
     .profile-summary { margin-top: 12px; }
+    .title-row { display: flex; align-items: center; gap: 16px; }
+    .profiles { flex-wrap: wrap; }
     .seed { width: 160px; }
     .code { width: 320px; }
     .bar { margin-top: 12px; max-width: 600px; }
@@ -306,6 +312,7 @@ export class GeneratePage {
   private readonly api = inject(GenerationApi);
   private readonly state = inject(ScenarioState);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly levels = LEVELS;
@@ -377,8 +384,11 @@ export class GeneratePage {
       .subscribe({
         next: (profiles) => {
           this.profiles.set(profiles);
-          if (profiles.length) {
-            this.chooseProfile(profiles[0].code);
+          // The page «Perfiles» links here with the profile to generate (S2-4)
+          const wanted = this.route.snapshot.queryParamMap.get('perfil');
+          const chosen = profiles.find((p) => p.code === wanted) ?? profiles[0];
+          if (chosen) {
+            this.chooseProfile(chosen.code);
           }
         },
         error: (e) => this.profilesError.set(message(e)),
