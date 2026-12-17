@@ -102,6 +102,12 @@ public class CatalogGenerator {
 		}
 	}
 
+	/** scenarios/catalogo-funciones.json: the functions a profile can give its servers and its services. */
+	public FunctionCatalog functionCatalog() {
+		return jsonMapper.readValue(properties.scenariosPath().resolve("catalogo-funciones.json").toFile(),
+				FunctionCatalog.class);
+	}
+
 	/** How many devices an organization of this profile has. */
 	public static int devices(OrganizationProfile profile) {
 		return profile.devices().stream().mapToInt(OrganizationProfile.DeviceGroup::count).sum();
@@ -150,9 +156,16 @@ public class CatalogGenerator {
 	}
 
 	private ScenarioFile catalogue(Path profilePath, Long seed, LocalDate referenceDate) {
-		OrganizationProfile profile = jsonMapper.readValue(profilePath.toFile(), OrganizationProfile.class);
-		FunctionCatalog catalog = jsonMapper.readValue(
-				properties.scenariosPath().resolve("catalogo-funciones.json").toFile(), FunctionCatalog.class);
+		return catalogue(jsonMapper.readValue(profilePath.toFile(), OrganizationProfile.class), seed, referenceDate);
+	}
+
+	/**
+	 * The catalogue of a profile that may not be saved yet (S2-4 checks that it can be generated before saving it).
+	 * @throws IllegalStateException    if it cannot be generated on its T, e.g. a system with no supported branch then
+	 * @throws IllegalArgumentException if it names a function the catalogue does not have
+	 */
+	public ScenarioFile catalogue(OrganizationProfile profile, Long seed, LocalDate referenceDate) {
+		FunctionCatalog catalog = functionCatalog();
 		Path base = properties.dataPath().resolve("asset-base").resolve(profile.assetBase());
 		List<Equipment> equipment = AssetBaseFiles.readEquipment(base.resolve("equipment.csv"));
 		Map<String, SoftwareProduct> software = AssetBaseFiles.readSoftware(base.resolve("software.csv"));

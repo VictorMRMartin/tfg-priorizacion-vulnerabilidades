@@ -1,7 +1,9 @@
 package es.uclm.tfg.priorizacion.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInRelativeOrder;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.doReturn;
@@ -64,18 +66,22 @@ class CatalogGenerationControllerTest {
 	@MockitoBean
 	private CatalogLoads loads;
 
+	/**
+	 * The three profiles of the repository, in their order. The profiles saved from the editor (S2-4) go to the same
+	 * folder, so others may sit between them.
+	 */
 	@Test
 	void theProfilesFromTheSmallestToTheLargest() throws Exception {
 		mvc.perform(get("/api/profiles"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].code").value(contains("pequena", "mediana", "grande")))
-				.andExpect(jsonPath("$[*].devices").value(contains(22, 84, 308)))
-				.andExpect(jsonPath("$[0].seed").value(42))
-				.andExpect(jsonPath("$[0].referenceDate").value("2026-05-01"))
-				.andExpect(jsonPath("$[0].summary").value(startsWith("Perfil de una empresa pequeña")))
-				.andExpect(jsonPath("$[0].summary").value(endsWith("sin suponer su negocio")))
-				.andExpect(jsonPath("$[2].groups[5].label").value("Puesto"))
-				.andExpect(jsonPath("$[2].groups[5].count").value(300));
+				.andExpect(jsonPath("$[*].code").value(containsInRelativeOrder("pequena", "mediana", "grande")))
+				.andExpect(jsonPath("$[*].devices").value(containsInRelativeOrder(22, 84, 308)))
+				.andExpect(jsonPath("$[?(@.code == 'pequena')].seed").value(contains(42)))
+				.andExpect(jsonPath("$[?(@.code == 'pequena')].referenceDate").value(contains("2026-05-01")))
+				.andExpect(jsonPath("$[?(@.code == 'pequena')].summary")
+						.value(contains(allOf(startsWith("Perfil de una empresa pequeña"), endsWith("sin suponer su negocio")))))
+				.andExpect(jsonPath("$[?(@.code == 'grande')].groups[5].label").value(contains("Puesto")))
+				.andExpect(jsonPath("$[?(@.code == 'grande')].groups[5].count").value(contains(300)));
 	}
 
 	/** Acceptance criterion: before saving, the devices that come out, with their layers and CPE. */

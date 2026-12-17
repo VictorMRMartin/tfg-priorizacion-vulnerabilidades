@@ -200,7 +200,8 @@ class CatalogGeneratorTest {
 				.map(g -> new OrganizationProfile.DeviceGroup(g.role(), g.label(), g.count(), g.types(), g.vendors(), null,
 						g.systems(), g.functions(), g.programs(), g.patchDelayMonths()))
 				.toList();
-		return new OrganizationProfile(p.description(), p.code(), p.name(), p.sector(), p.referenceDate(), p.seed(),
+		return new OrganizationProfile(p.description(), p.code(), p.name(), p.basedOn(), p.sector(), p.referenceDate(),
+				p.seed(),
 				p.patchDelayMonths(), p.assetBase(), groups, p.services());
 	}
 
