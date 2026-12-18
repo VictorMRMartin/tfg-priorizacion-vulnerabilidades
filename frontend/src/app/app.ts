@@ -10,7 +10,7 @@ import { ScenarioState } from './shared/scenario-state';
 
 /**
  * The frame of every page (S1-18): the top bar with the catalogue every page works on, the side menu (Catálogos,
- * Activos, Vulnerabilidades and Panel) and the notices of the data sources (RNF-04). The menu stays hidden, so the
+ * Cuadro de mandos since S2-2, Activos, Vulnerabilidades and Panel) and the notices of the data sources (RNF-04). The menu stays hidden, so the
  * pages get the whole width, and opens over the page from the left edge.
  */
 @Component({
@@ -78,6 +78,7 @@ export class App {
 
   protected readonly menu = [
     { path: '/catalogos', label: 'Catálogos', hint: 'Qué organización y qué día T' },
+    { path: '/cuadro-de-mandos', label: 'Cuadro de mandos', hint: 'Las 10 CVE más urgentes de cada estrategia' },
     { path: '/activos', label: 'Activos', hint: 'Equipos, firmware, sistemas y programas' },
     { path: '/vulnerabilidades', label: 'Vulnerabilidades', hint: 'Las CVE y su puesto en cada estrategia' },
     { path: '/panel', label: 'Panel', hint: 'Parámetros y orden recalculado' },

@@ -31,6 +31,11 @@ export const routes: Routes = [
     title: 'Editar perfil' + TITLE,
   },
   {
+    path: 'cuadro-de-mandos',
+    loadComponent: () => import('./dashboard/dashboard-page').then((m) => m.DashboardPage),
+    title: 'Cuadro de mandos' + TITLE,
+  },
+  {
     path: 'activos',
     loadComponent: () => import('./assets/assets-page').then((m) => m.AssetsPage),
     title: 'Activos' + TITLE,
