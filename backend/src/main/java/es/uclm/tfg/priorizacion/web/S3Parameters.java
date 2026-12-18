@@ -43,6 +43,16 @@ public record S3Parameters(MarismaRiskStrategy.View view, VulnerabilityManagemen
 		exposureFactors = Map.copyOf(exposureFactors);
 	}
 
+	/**
+	 * The defaults of GET /api/ranking, those of decisions D4, D5 and D8: the residual risk, 8.8 calculated, the worst
+	 * dimension, equal weights and DMZ 1, LAN 0.5 and isolated 0.1. The dashboard uses them (S2-2).
+	 */
+	static S3Parameters defaults() {
+		return new S3Parameters(MarismaRiskStrategy.View.RESIDUAL, VulnerabilityManagementMode.CALCULATED,
+				Aggregation.MAX, new DimensionWeights(1, 1, 1),
+				Map.of(Exposure.DMZ, 1.0, Exposure.LAN, 0.5, Exposure.ISOLATED, 0.1));
+	}
+
 	RiskParameters riskParameters(LocalDate referenceDate) {
 		return new RiskParameters(exposureFactors, aggregation, weights, referenceDate);
 	}
