@@ -1,7 +1,9 @@
 package es.uclm.tfg.priorizacion.web;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,6 +51,18 @@ class ProfileControllerTest {
 				.andExpect(jsonPath("$[0].name").value("Tienda online (CMS)"))
 				.andExpect(jsonPath("$[0].webApplication").value(true))
 				.andExpect(jsonPath("$[2].webApplication").value(false));
+	}
+
+	/** S2-5: every function says the MAGERIT v3 asset type it corresponds to, with its name in book II. */
+	@Test
+	void eachFunctionHasItsMageritAssetType() throws Exception {
+		mvc.perform(get("/api/functions"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[*].mageritType", hasSize(11)))
+				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritType").value(contains("SW.std.dbms")))
+				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritName")
+						.value(contains("sistema de gestión de bases de datos")))
+				.andExpect(jsonPath("$[?(@.id == 'cortafuegos')].mageritType").value(contains("HW.network.firewall")));
 	}
 
 	@Test

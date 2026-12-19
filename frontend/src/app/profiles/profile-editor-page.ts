@@ -106,7 +106,8 @@ const ZONES: { code: Zone; name: string }[] = [
         <h3>2. Servidores</h3>
         <p class="hint small">
           Cada grupo son servidores iguales: cuántos hay y qué funciones del catálogo lleva cada uno (el generador
-          sortea un producto real para cada función, como Apache o nginx para «Servidor web»).
+          sortea un producto real para cada función, como Apache o nginx para «Servidor web»). Entre corchetes, el
+          tipo de activo de MAGERIT v3 de cada función (libro II), como [SW.std.dbms], gestor de bases de datos.
         </p>
         @for (g of p.devices; track $index; let i = $index) {
           @if (g.role === server) {
@@ -124,8 +125,11 @@ const ZONES: { code: Zone; name: string }[] = [
                 <mat-label>Funciones</mat-label>
                 <mat-select multiple [value]="g.functions ?? []"
                   (selectionChange)="setFunctions(i, $event.value)">
+                  <mat-select-trigger>{{ functionNames(g.functions) }}</mat-select-trigger>
                   @for (f of functions(); track f.id) {
-                    <mat-option [value]="f.id">{{ f.name }}</mat-option>
+                    <mat-option [value]="f.id" [title]="mageritTitle(f)">
+                      {{ f.name }} <span class="magerit">[{{ f.mageritType }}]</span>
+                    </mat-option>
                   }
                 </mat-select>
               </mat-form-field>
@@ -171,11 +175,14 @@ const ZONES: { code: Zone; name: string }[] = [
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="functions">
               <mat-label>Usa</mat-label>
               <mat-select multiple [value]="uses(s)" (selectionChange)="setUses(i, $event.value)">
+                <mat-select-trigger>{{ usesNames(s) }}</mat-select-trigger>
                 @for (r of roles(); track r.role) {
                   <mat-option [value]="'r:' + r.role">Todos los {{ r.label }}</mat-option>
                 }
                 @for (f of functions(); track f.id) {
-                  <mat-option [value]="'f:' + f.id">{{ f.name }}</mat-option>
+                  <mat-option [value]="'f:' + f.id" [title]="mageritTitle(f)">
+                    {{ f.name }} <span class="magerit">[{{ f.mageritType }}]</span>
+                  </mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -241,6 +248,7 @@ const ZONES: { code: Zone; name: string }[] = [
     .wide { width: 240px; }
     .narrow { width: 110px; }
     .functions { flex: 1; min-width: 260px; }
+    .magerit { margin-left: 6px; color: #667; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
     .level { width: 92px; }
     .zone { width: 175px; }
     .full { width: 100%; }
@@ -430,6 +438,25 @@ export class ProfileEditorPage {
 
   protected removeService(i: number): void {
     this.edit((d) => d.services.splice(i, 1));
+  }
+
+  /** The names of these functions, for the closed list (the options also show their MAGERIT type). */
+  protected functionNames(ids: string[] | undefined): string {
+    const names = new Map(this.functions().map((f) => [f.id, f.name]));
+    return (ids ?? []).map((id) => names.get(id) ?? id).join(', ');
+  }
+
+  /** The same for what a service uses: the roles first, then the functions. */
+  protected usesNames(s: ServiceSpec): string {
+    const roles = new Map(this.roles().map((r) => [r.role, r.label]));
+    return [...(s.roles ?? []).map((r) => 'Todos los ' + (roles.get(r) ?? r)), this.functionNames(s.functions)]
+      .filter((x) => x)
+      .join(', ');
+  }
+
+  /** S2-5: the MAGERIT v3 asset type of a function, in full. */
+  protected mageritTitle(f: CatalogFunction): string {
+    return `MAGERIT v3, libro II: [${f.mageritType}] ${f.mageritName}`;
   }
 
   /** What a service uses, as the options of its list: 'f:' + a function, 'r:' + a role. */

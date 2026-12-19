@@ -38,12 +38,18 @@ public class ProfileQuery {
 		this.clock = clock;
 	}
 
-	/** A function a server can have and a service can use. */
-	public record FunctionView(String id, String name, String assetType, boolean webApplication) {
+	/**
+	 * A function a server can have and a service can use.
+	 * @param mageritType its MAGERIT v3 asset type, e.g. SW.std.dbms (S2-5)
+	 * @param mageritName the name of that type in MAGERIT, e.g. "sistema de gestión de bases de datos"
+	 */
+	public record FunctionView(String id, String name, String assetType, boolean webApplication, String mageritType,
+			String mageritName) {
 
 		static FunctionView of(FunctionCatalog.Function function) {
 			return new FunctionView(function.id(), function.name(), function.assetType(),
-					function.candidates().stream().anyMatch(FunctionCatalog.Candidate::isWebApplication));
+					function.candidates().stream().anyMatch(FunctionCatalog.Candidate::isWebApplication),
+					function.mageritType().code(), function.mageritType().label());
 		}
 	}
 

@@ -53,6 +53,10 @@ export interface CatalogFunction {
   name: string;
   assetType: string;
   webApplication: boolean;
+  /** Its MAGERIT v3 asset type, e.g. SW.std.dbms (S2-5) */
+  mageritType: string;
+  /** The name of that type in MAGERIT, e.g. "sistema de gestión de bases de datos" */
+  mageritName: string;
 }
 
 /** The calls of the page «Perfiles» (S2-4) to the backend. */
