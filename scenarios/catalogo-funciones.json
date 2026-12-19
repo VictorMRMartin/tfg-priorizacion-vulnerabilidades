@@ -1,9 +1,10 @@
 {
-  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: tipo de activo y productos candidatos, todos de código abierto con etiquetas de versión públicas en Git. Los productos propietarios (Windows, FortiGate, NAS) quedan fuera de esta primera versión porque sus fechas de versión irían en un fichero escrito a mano. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV. webApplication (S1-17) marca las aplicaciones web, para el control WAF de los catálogos generados.",
+  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: su tipo de activo de MAGERIT v3 (mageritType, del libro II, sección 2, «Tipos de activos», escrito como allí se anidan: [SW] software, [std] estándar, [dbms] gestor de bases de datos da SW.std.dbms; S2-5), el tipo de activo de los catálogos del sprint 0 y los productos candidatos, todos de código abierto con etiquetas de versión públicas en Git. Los productos propietarios (Windows, FortiGate, NAS) quedan fuera de esta primera versión porque sus fechas de versión irían en un fichero escrito a mano. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV. webApplication (S1-17) marca las aplicaciones web, para el control WAF de los catálogos generados.",
   "functions": [
     {
       "id": "tienda-online",
       "name": "Tienda online (CMS)",
+      "mageritType": "SW.std.app",
       "assetType": "aplicacion",
       "candidates": [
         { "cpe": "cpe:2.3:a:wordpress:wordpress", "repo": "https://github.com/WordPress/WordPress", "tagPattern": "^(?<v>\\d+\\.\\d+(\\.\\d+)?)$", "webApplication": true },
@@ -13,6 +14,7 @@
     {
       "id": "servidor-web",
       "name": "Servidor web",
+      "mageritType": "SW.std.www",
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:apache:http_server", "repo": "https://github.com/apache/httpd", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$", "webApplication": true },
@@ -22,6 +24,7 @@
     {
       "id": "lenguaje-web",
       "name": "Intérprete del lenguaje de la web",
+      "mageritType": "SW.std.app",
       "assetType": "aplicacion",
       "candidates": [
         { "cpe": "cpe:2.3:a:php:php", "repo": "https://github.com/php/php-src", "tagPattern": "^php-(?<v>\\d+\\.\\d+\\.\\d+)$" }
@@ -30,6 +33,7 @@
     {
       "id": "base-datos",
       "name": "Base de datos",
+      "mageritType": "SW.std.dbms",
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:oracle:mysql", "repo": "https://github.com/mysql/mysql-server", "tagPattern": "^mysql-(?<v>\\d+\\.\\d+\\.\\d+)$" },
@@ -40,6 +44,7 @@
     {
       "id": "correo",
       "name": "Servidor de correo",
+      "mageritType": "SW.std.email_server",
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:postfix:postfix", "repo": "https://github.com/vdukhovni/postfix", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" },
@@ -49,6 +54,7 @@
     {
       "id": "webmail",
       "name": "Correo web",
+      "mageritType": "SW.std.email_client",
       "assetType": "aplicacion",
       "candidates": [
         { "cpe": "cpe:2.3:a:roundcube:webmail", "repo": "https://github.com/roundcube/roundcubemail", "tagPattern": "^v?(?<v>\\d+\\.\\d+\\.\\d+)$", "webApplication": true }
@@ -57,6 +63,7 @@
     {
       "id": "acceso-remoto",
       "name": "Acceso remoto de administración (SSH)",
+      "mageritType": "SW.std.ts",
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:openbsd:openssh", "repo": "https://github.com/openssh/openssh-portable", "tagPattern": "^V_(?<v>\\d+_\\d+)_(?<u>P\\d+)$" }
@@ -65,6 +72,7 @@
     {
       "id": "vpn",
       "name": "VPN para el teletrabajo",
+      "mageritType": "HW.bp",
       "assetType": "equipo-red",
       "candidates": [
         { "cpe": "cpe:2.3:a:openvpn:openvpn", "repo": "https://github.com/OpenVPN/openvpn", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" },
@@ -74,6 +82,7 @@
     {
       "id": "ficheros",
       "name": "Ficheros compartidos",
+      "mageritType": "SW.std.file",
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:samba:samba", "repo": "https://github.com/samba-team/samba", "tagPattern": "^samba-(?<v>\\d+\\.\\d+\\.\\d+)$" },
@@ -83,6 +92,7 @@
     {
       "id": "cortafuegos",
       "name": "Cortafuegos perimetral",
+      "mageritType": "HW.network.firewall",
       "assetType": "equipo-red",
       "candidates": [
         { "cpe": "cpe:2.3:a:opnsense:opnsense", "repo": "https://github.com/opnsense/core", "tagPattern": "^(?<v>\\d+\\.\\d+(\\.\\d+)?)$" }
@@ -91,6 +101,7 @@
     {
       "id": "monitorizacion",
       "name": "Monitorización de la red",
+      "mageritType": "SW.std",
       "assetType": "servidor",
       "candidates": [
         { "cpe": "cpe:2.3:a:zabbix:zabbix", "repo": "https://github.com/zabbix/zabbix", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" },

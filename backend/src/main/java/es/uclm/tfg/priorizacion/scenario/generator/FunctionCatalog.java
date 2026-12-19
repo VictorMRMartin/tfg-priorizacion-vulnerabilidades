@@ -3,8 +3,8 @@ package es.uclm.tfg.priorizacion.scenario.generator;
 import java.util.List;
 
 /**
- * scenarios/catalogo-funciones.json, written by hand: for each business function, its asset type and the
- * candidate products, fixed before looking at any CVE, EPSS or KEV data.
+ * scenarios/catalogo-funciones.json, written by hand: for each business function, its MAGERIT asset type (S2-5) and
+ * the candidate products, fixed before looking at any CVE, EPSS or KEV data.
  */
 public record FunctionCatalog(String description, List<Function> functions) {
 
@@ -15,7 +15,13 @@ public record FunctionCatalog(String description, List<Function> functions) {
 				.orElseThrow(() -> new IllegalArgumentException("Function '" + id + "' is not in the catalogue"));
 	}
 
-	public record Function(String id, String name, String assetType, List<Candidate> candidates) {
+	/**
+	 * A business function.
+	 * @param mageritType the MAGERIT v3 asset type it corresponds to (S2-5)
+	 * @param assetType   servidor, aplicacion or equipo-red, as the catalogues of sprint 0 call it
+	 */
+	public record Function(String id, String name, MageritAssetType mageritType, String assetType,
+			List<Candidate> candidates) {
 	}
 
 	/**
