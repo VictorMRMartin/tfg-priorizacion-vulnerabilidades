@@ -42,7 +42,8 @@ import tools.jackson.databind.json.JsonMapper;
  * <li>firmware version by rule 1, system and endoflife.date programs by rules 2 and 3 ({@link VersionRules}), each
  * layer up to T minus its own patch delay;</li>
  * <li>the programs of the group's catalogue functions as the sprint 0 generator does: one candidate drawn, the
- * highest version of its Git tags up to the cut-off date, its CPE name from the NVD dictionary;</li>
+ * highest version of its Git tags up to the cut-off date, its CPE name from the NVD dictionary; a product with no
+ * official Git repository takes its version from that dictionary too, by rule 1 (S2-5);</li>
  * <li>every layer runs on the one below: program, system, firmware, device.</li>
  * </ol>
  * Then each service of the profile, with its MAGERIT valuation, uses the components of its functions and roles.
@@ -337,8 +338,13 @@ public class CatalogGenerator {
 						"diccionario CPE de NVD: ninguna versión conocida el " + cutoff, runsOn, false);
 			}
 			CpeEntry entry = known.get();
-			return add(name, entry.cpeName(), entry.version(), "diccionario CPE de NVD: la versión más alta conocida el "
-					+ cutoff + " (alta en NVD el " + entry.created() + "); aproximada", runsOn, false);
+			return add(name, entry.cpeName(), entry.version(), knownInNvd(entry, cutoff), runsOn, false);
+		}
+
+		/** The versionSource of a version taken by rule 1. */
+		private static String knownInNvd(CpeEntry entry, LocalDate cutoff) {
+			return "diccionario CPE de NVD: la versión más alta conocida el " + cutoff + " (alta en NVD el "
+					+ entry.created() + "); aproximada";
 		}
 
 		/**
@@ -373,9 +379,22 @@ public class CatalogGenerator {
 					runsOn, false);
 		}
 
-		/** A catalogue function as the sprint 0 generator does it. */
+		/**
+		 * A catalogue function as the sprint 0 generator does it. A candidate with no official Git repository takes the
+		 * highest plain release NVD knew on the cut-off date (rule 1), so no version is written by hand (S2-5).
+		 */
 		private String function(String device, FunctionCatalog.Function function, String runsOn, LocalDate cutoff) {
 			FunctionCatalog.Candidate candidate = ScenarioGenerator.pick(function.candidates(), random);
+			String product = candidate.cpe().split(":")[4].replace('_', ' ');
+			if (!candidate.hasRepo()) {
+				List<CpeEntry> releases = sources.dictionary(candidate.cpe()).stream()
+						.filter(entry -> CpeNames.isPlainRelease(entry.cpeName()))
+						.toList();
+				CpeEntry known = VersionRules.highestKnownAt(releases, cutoff).orElseThrow(() -> new IllegalStateException(
+						"NVD knew no version of " + candidate.key() + " on " + cutoff));
+				return add(device + " · " + product + " " + known.version() + " (" + function.name() + ")",
+						known.cpeName(), known.version(), knownInNvd(known, cutoff), runsOn, candidate.isWebApplication());
+			}
 			ReleasedVersion release = ReleasedVersion.highestUpTo(sources.releases(candidate), cutoff)
 					.orElseThrow(() -> new IllegalStateException(
 							candidate.key() + " has no release on or before " + cutoff));
@@ -384,7 +403,6 @@ public class CatalogGenerator {
 			String cpe = inDictionary.orElseGet(() -> CpeNames.build(candidate.cpe(), release.version(), release.update()));
 			String source = release.source() + " tag " + release.tag() + " (" + release.date() + ")"
 					+ (inDictionary.isPresent() ? "" : "; no está en el diccionario CPE de NVD");
-			String product = candidate.cpe().split(":")[4].replace('_', ' ');
 			return add(device + " · " + product + " " + release.label() + " (" + function.name() + ")", cpe,
 					release.label(), source, runsOn, candidate.isWebApplication());
 		}

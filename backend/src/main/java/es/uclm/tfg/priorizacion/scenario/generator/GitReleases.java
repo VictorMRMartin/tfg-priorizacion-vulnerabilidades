@@ -42,7 +42,11 @@ public class GitReleases {
 		this.properties = properties;
 	}
 
+	/** @throws IllegalStateException if the candidate has no Git repository: its versions come from NVD */
 	public List<ReleasedVersion> releases(FunctionCatalog.Candidate candidate) {
+		if (!candidate.hasRepo()) {
+			throw new IllegalStateException(candidate.key() + " has no Git repository in the function catalogue");
+		}
 		Path cache = properties.scenariosPath().resolve("versions").resolve(candidate.key() + ".csv");
 		if (Files.exists(cache)) {
 			return readCsv(cache);

@@ -186,6 +186,40 @@ class CatalogGeneratorTest {
 				});
 	}
 
+	/** S2-5: with no Git repository, the highest plain release NVD knew 12 months before T (2025-05-01). */
+	@Test
+	void aProductWithoutARepositoryTakesItsVersionFromTheNvdDictionary() {
+		FunctionCatalog.Candidate noRepo = new FunctionCatalog.Candidate("cpe:2.3:a:maker:product", null, null, null);
+		FunctionCatalog catalog = new FunctionCatalog(null, CATALOG.functions().stream()
+				.map(f -> new FunctionCatalog.Function(f.id(), f.name(), f.mageritType(), f.assetType(), List.of(noRepo)))
+				.toList());
+		FakeSources nvd = new FakeSources() {
+			@Override
+			public List<ReleasedVersion> releases(FunctionCatalog.Candidate candidate) {
+				throw new AssertionError("Git must not be asked for " + candidate.key());
+			}
+
+			@Override
+			public List<CpeEntry> dictionary(String product) {
+				if (!product.equals(noRepo.cpe())) {
+					return super.dictionary(product);
+				}
+				return List.of(CpeEntry.of(product + ":3.0.2:*:*:*:*:*:*:*", LocalDate.of(2021, 2, 19), false),
+						CpeEntry.of(product + ":3.0.10:*:*:*:*:*:*:*", LocalDate.of(2021, 2, 19), false),
+						CpeEntry.of(product + ":3.0.11:rc1:*:*:*:*:*:*", LocalDate.of(2021, 2, 19), false),
+						CpeEntry.of(product + ":3.1.0:*:*:*:*:*:*:*", LocalDate.of(2026, 2, 1), false));
+			}
+		};
+		ScenarioFile catalogue = CatalogGenerator.build(SMALL, catalog, nvd, null, null);
+
+		assertThat(catalogue.components()).filteredOn(c -> c.cpe().contains(":maker:product:")).hasSize(6 + 2)
+				.allSatisfy(c -> {
+					assertThat(c.cpe()).isEqualTo("cpe:2.3:a:maker:product:3.0.10:*:*:*:*:*:*:*");
+					assertThat(c.version()).isEqualTo("3.0.10");
+					assertThat(c.versionSource()).contains("diccionario CPE de NVD", "2025-05-01", "aproximada");
+				});
+	}
+
 	private static ScenarioFile build(OrganizationProfile profile, Long seed) {
 		return CatalogGenerator.build(profile, CATALOG, new FakeSources(), seed, null);
 	}
