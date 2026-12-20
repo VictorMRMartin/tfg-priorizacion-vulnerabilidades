@@ -21,8 +21,13 @@ public enum MageritAssetType {
 	SW_STD_FILE("SW.std.file", "servidor de ficheros"),
 	SW_STD_DBMS("SW.std.dbms", "sistema de gestión de bases de datos"),
 	SW_STD_TS("SW.std.ts", "servidor de terminales"),
+	SW_STD_BACKUP("SW.std.backup", "sistema de backup"),
+	S_FTP("S.ftp", "transferencia de ficheros"),
+	S_DIR("S.dir", "servicio de directorio"),
 	HW_BP("HW.bp", "dispositivo de frontera"),
-	HW_NETWORK_FIREWALL("HW.network.firewall", "cortafuegos");
+	HW_NETWORK("HW.network", "soporte de la red"),
+	HW_NETWORK_FIREWALL("HW.network.firewall", "cortafuegos"),
+	HW_PERIPHERAL_PRINT("HW.peripheral.print", "medios de impresión");
 
 	private final String code;
 	private final String label;

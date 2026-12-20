@@ -1,5 +1,5 @@
 {
-  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: su tipo de activo de MAGERIT v3 (mageritType, del libro II, sección 2, «Tipos de activos», escrito como allí se anidan: [SW] software, [std] estándar, [dbms] gestor de bases de datos da SW.std.dbms; S2-5), el tipo de activo de los catálogos del sprint 0 y los productos candidatos, todos de código abierto con etiquetas de versión públicas en Git. Los productos propietarios (Windows, FortiGate, NAS) quedan fuera de esta primera versión porque sus fechas de versión irían en un fichero escrito a mano. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV. webApplication (S1-17) marca las aplicaciones web, para el control WAF de los catálogos generados.",
+  "description": "Catálogo de funciones (borrador, 25-11-2026). Para cada función de negocio: su tipo de activo de MAGERIT v3 (mageritType, del libro II, sección 2, «Tipos de activos», escrito como allí se anidan: [SW] software, [std] estándar, [dbms] gestor de bases de datos da SW.std.dbms; S2-5), el tipo de activo de los catálogos del sprint 0 y los productos candidatos, todos de código abierto. Las versiones de un candidato salen de las etiquetas de su repositorio Git (repo; tagPattern deja solo las versiones estables); un candidato sin repo las toma del diccionario CPE de NVD, con la fecha en que NVD dio de alta cada una, que es aproximada (S2-5). Las funciones de dns a ftp y sus candidatos (S2-5) salen de The Debian Administrator's Handbook (Hertzog y Mas, 2022) y de la documentación de Ubuntu Server (Canonical). Los productos propietarios (Windows Server, FortiGate, NAS) no están en el catálogo. Los candidatos se fijan antes de mirar ningún dato de CVE, EPSS o KEV. webApplication (S1-17) marca las aplicaciones web, para el control WAF de los catálogos generados.",
   "functions": [
     {
       "id": "tienda-online",
@@ -106,6 +106,74 @@
       "candidates": [
         { "cpe": "cpe:2.3:a:zabbix:zabbix", "repo": "https://github.com/zabbix/zabbix", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" },
         { "cpe": "cpe:2.3:a:nagios:nagios", "repo": "https://github.com/NagiosEnterprises/nagioscore", "tagPattern": "^nagios-(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "dns",
+      "name": "Servidor DNS",
+      "mageritType": "S.dir",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:isc:bind", "repo": "https://gitlab.isc.org/isc-projects/bind9.git", "tagPattern": "^v(?<v>9\\.(\\d|1[0-2468]|[2-9][02468])\\.\\d+)(-(?<u>P\\d+))?$" }
+      ]
+    },
+    {
+      "id": "dhcp",
+      "name": "Servidor DHCP",
+      "mageritType": "HW.network",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:isc:kea", "repo": "https://gitlab.isc.org/isc-projects/kea.git", "tagPattern": "^Kea-(?<v>(1\\.[0-68]|[2-9]\\.[02468])\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:isc:dhcp", "repo": "https://gitlab.isc.org/isc-projects/dhcp.git", "tagPattern": "^v(?<v>4_\\d+_\\d+)(_(?<u>[Pp]\\d+))?$" }
+      ]
+    },
+    {
+      "id": "proxy",
+      "name": "Proxy web",
+      "mageritType": "HW.bp",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:squid-cache:squid", "repo": "https://github.com/squid-cache/squid", "tagPattern": "^SQUID_(?<v>([4-9]|\\d{2})_[1-9]\\d*)$" }
+      ]
+    },
+    {
+      "id": "copias",
+      "name": "Copias de seguridad",
+      "mageritType": "SW.std.backup",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:bacula:bacula", "repo": "https://gitlab.bacula.org/bacula-community-edition/bacula-community.git", "tagPattern": "^Release-(?<v>\\d+\\.\\d+\\.\\d+)$" },
+        { "cpe": "cpe:2.3:a:samba:rsync", "repo": "https://github.com/RsyncProject/rsync", "tagPattern": "^v(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "directorio",
+      "name": "Directorio de usuarios",
+      "mageritType": "S.dir",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:openldap:openldap", "repo": "https://github.com/openldap/openldap", "tagPattern": "^OPENLDAP_REL_ENG_(?<v>2_\\d+_\\d+)$" },
+        { "cpe": "cpe:2.3:a:samba:samba", "repo": "https://github.com/samba-team/samba", "tagPattern": "^samba-(?<v>\\d+\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "impresion",
+      "name": "Servidor de impresión",
+      "mageritType": "HW.peripheral.print",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:openprinting:cups", "repo": "https://github.com/OpenPrinting/cups", "tagPattern": "^v(?<v>2\\.\\d+\\.\\d+)$" }
+      ]
+    },
+    {
+      "id": "ftp",
+      "name": "Transferencia de ficheros (FTP)",
+      "mageritType": "S.ftp",
+      "assetType": "servidor",
+      "candidates": [
+        { "cpe": "cpe:2.3:a:vsftpd_project:vsftpd" },
+        { "cpe": "cpe:2.3:a:proftpd:proftpd", "repo": "https://github.com/proftpd/proftpd", "tagPattern": "^v(?<v>1\\.\\d+\\.\\d+[a-z]?)$" },
+        { "cpe": "cpe:2.3:a:pureftpd:pure-ftpd", "repo": "https://github.com/jedisct1/pure-ftpd", "tagPattern": "^(?<v>\\d+\\.\\d+\\.\\d+)$" }
       ]
     }
   ]

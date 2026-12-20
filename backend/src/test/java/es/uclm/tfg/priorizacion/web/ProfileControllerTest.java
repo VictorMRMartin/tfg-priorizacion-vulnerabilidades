@@ -46,7 +46,7 @@ class ProfileControllerTest {
 	void theFunctionsOfTheCatalogue() throws Exception {
 		mvc.perform(get("/api/functions"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()").value(11))
+				.andExpect(jsonPath("$.length()").value(18))
 				.andExpect(jsonPath("$[0].id").value("tienda-online"))
 				.andExpect(jsonPath("$[0].name").value("Tienda online (CMS)"))
 				.andExpect(jsonPath("$[0].webApplication").value(true))
@@ -58,7 +58,7 @@ class ProfileControllerTest {
 	void eachFunctionHasItsMageritAssetType() throws Exception {
 		mvc.perform(get("/api/functions"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$[*].mageritType", hasSize(11)))
+				.andExpect(jsonPath("$[*].mageritType", hasSize(18)))
 				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritType").value(contains("SW.std.dbms")))
 				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritName")
 						.value(contains("sistema de gestión de bases de datos")))
