@@ -24,10 +24,14 @@ const CRITICALITIES: Record<string, string> = { CRITICAL: 'Crítica', HIGH: 'Alt
   selector: 'app-catalogs-page',
   imports: [DecimalPipe, RouterLink, MatButtonModule, MatSortModule, MatTableModule],
   template: `
-    <h2>Catálogos</h2>
+    <div class="title-row">
+      <h2>Catálogos</h2>
+      <a mat-flat-button routerLink="/catalogos/generar">Generar catálogo</a>
+    </div>
     <p class="hint">
       Cada catálogo es una organización en un día T: sus servicios, sus componentes en capas (equipo → firmware →
-      sistema → programa) y las CVE de cada uno publicadas antes de T. Pulsa una fila para trabajar con él.
+      sistema → programa) y las CVE de cada uno publicadas antes de T. Pulsa una fila para trabajar con él, o genera
+      otro desde un perfil (pequeña, mediana o grande) con otra semilla u otro día T.
     </p>
 
     <div class="mat-elevation-z1 table-card">
@@ -114,6 +118,9 @@ const CRITICALITIES: Record<string, string> = { CRITICAL: 'Crítica', HIGH: 'Alt
         <a mat-button routerLink="/vulnerabilidades">Ver sus vulnerabilidades</a>
       </p>
     }
+  `,
+  styles: `
+    .title-row { display: flex; align-items: center; gap: 24px; }
   `,
 })
 export class CatalogsPage {

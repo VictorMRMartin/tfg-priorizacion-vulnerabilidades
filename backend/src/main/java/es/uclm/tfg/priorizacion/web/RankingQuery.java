@@ -6,6 +6,7 @@ import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toMap;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +29,7 @@ import es.uclm.tfg.priorizacion.ranking.Candidates;
 import es.uclm.tfg.priorizacion.ranking.EpssOnlyStrategy;
 import es.uclm.tfg.priorizacion.ranking.MarismaRiskStrategy;
 import es.uclm.tfg.priorizacion.ranking.PrioritizationStrategy;
+import es.uclm.tfg.priorizacion.ranking.RankedCve;
 import es.uclm.tfg.priorizacion.ranking.Ranking;
 import es.uclm.tfg.priorizacion.ranking.SeverityByEpssStrategy;
 import es.uclm.tfg.priorizacion.ranking.SeverityStrategy;
@@ -46,7 +48,8 @@ import es.uclm.tfg.priorizacion.vulnerability.KevEntryRepository;
 
 /**
  * The order of the CVEs of a scenario (S1-9): reads the findings, their EPSS of day T, KEV and the controls of each
- * service, and ranks them with the strategy asked for. In a read-only transaction, so the lazy links (service ->
+ * service, and ranks them with the strategy asked for, or with several at once for the dashboard (S2-2). In a
+ * read-only transaction, so the lazy links (service ->
  * components -> the layers under them) can be followed.
  */
 @Service
@@ -78,6 +81,16 @@ public class RankingQuery {
 	 * @throws ResponseStatusException 404 if the scenario does not exist, 400 for an unknown strategy or without T
 	 */
 	public RankingView ranking(String scenarioCode, String strategyId, LocalDate date, S3Parameters s3) {
+		return rankings(scenarioCode, List.of(strategyId), date, s3).views().getFirst();
+	}
+
+	/**
+	 * The same CVEs in the order of several strategies, reading the scenario once (S2-2, the dashboard).
+	 *
+	 * @param strategyIds S1 to S6, in the order wanted
+	 * @throws ResponseStatusException as {@link #ranking}
+	 */
+	public Rankings rankings(String scenarioCode, List<String> strategyIds, LocalDate date, S3Parameters s3) {
 		Scenario scenario = scenarioRepository.findByCode(scenarioCode)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No scenario '" + scenarioCode + "'"));
 		LocalDate referenceDate = date != null ? date : scenario.getReferenceDate();
@@ -91,13 +104,33 @@ public class RankingQuery {
 		List<Candidate> candidates = Candidates.of(services, findings,
 				cveIds.isEmpty() ? List.of() : epssRepository.findLastUpTo(referenceDate, cveIds),
 				kevRepository.findAllById(cveIds), referenceDate);
-		PrioritizationStrategy strategy = strategy(strategyId, referenceDate, s3, scenarioCode, services, findings);
-
 		Map<String, Candidate> byId = candidates.stream().collect(toMap(c -> c.cve().getId(), Function.identity()));
-		List<RankingView.Row> rows = Ranking.of(strategy, candidates).stream()
-				.map(ranked -> RankingView.Row.of(ranked, byId.get(ranked.cveId()), strategy))
-				.toList();
-		return new RankingView(scenarioCode, strategy.id(), strategy.name(), referenceDate, rows);
+
+		List<RankingView> views = new ArrayList<>();
+		List<List<RankedCve>> orders = new ArrayList<>();
+		for (String strategyId : strategyIds) {
+			PrioritizationStrategy strategy = strategy(strategyId, referenceDate, s3, scenarioCode, services, findings);
+			List<RankedCve> order = Ranking.of(strategy, candidates);
+			List<RankingView.Row> rows = order.stream()
+					.map(ranked -> RankingView.Row.of(ranked, byId.get(ranked.cveId()), strategy))
+					.toList();
+			orders.add(order);
+			views.add(new RankingView(scenarioCode, strategy.id(), strategy.name(), referenceDate, rows));
+		}
+		return new Rankings(referenceDate, candidates, views, orders);
+	}
+
+	/**
+	 * What {@link #rankings} gives: the views as GET /api/ranking answers them, and the orders and the candidates
+	 * behind them, to combine the orders.
+	 *
+	 * @param referenceDate day T
+	 * @param candidates    the CVEs published before T
+	 * @param views         one per strategy, in the order asked for
+	 * @param orders        the same, as the ranking package gives them
+	 */
+	public record Rankings(LocalDate referenceDate, List<Candidate> candidates, List<RankingView> views,
+			List<List<RankedCve>> orders) {
 	}
 
 	private PrioritizationStrategy strategy(String id, LocalDate referenceDate, S3Parameters s3, String scenarioCode,

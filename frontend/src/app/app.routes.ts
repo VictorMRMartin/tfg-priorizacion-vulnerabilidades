@@ -11,6 +11,31 @@ export const routes: Routes = [
     title: 'Catálogos' + TITLE,
   },
   {
+    path: 'catalogos/generar',
+    loadComponent: () => import('./catalogs/generate-page').then((m) => m.GeneratePage),
+    title: 'Generar catálogo' + TITLE,
+  },
+  {
+    path: 'perfiles',
+    loadComponent: () => import('./profiles/profiles-page').then((m) => m.ProfilesPage),
+    title: 'Perfiles' + TITLE,
+  },
+  {
+    path: 'perfiles/nuevo',
+    loadComponent: () => import('./profiles/profile-editor-page').then((m) => m.ProfileEditorPage),
+    title: 'Nuevo perfil' + TITLE,
+  },
+  {
+    path: 'perfiles/:code',
+    loadComponent: () => import('./profiles/profile-editor-page').then((m) => m.ProfileEditorPage),
+    title: 'Editar perfil' + TITLE,
+  },
+  {
+    path: 'cuadro-de-mandos',
+    loadComponent: () => import('./dashboard/dashboard-page').then((m) => m.DashboardPage),
+    title: 'Cuadro de mandos' + TITLE,
+  },
+  {
     path: 'activos',
     loadComponent: () => import('./assets/assets-page').then((m) => m.AssetsPage),
     title: 'Activos' + TITLE,

@@ -159,9 +159,10 @@ public class NvdClient {
 	 * NVD allows 5 requests per rolling 30 s without an API key and 50 with one, and asks clients to sleep
 	 * several seconds between requests either way. Before every request (next page or next asset) we wait
 	 * until requestDelay() has passed since the previous one: app.nvd.delay (6 s) without a key,
-	 * app.nvd.delay-with-key (2 s) with one. The first request goes straight away.
+	 * app.nvd.delay-with-key (2 s) with one. The first request goes straight away. Synchronized: the web page can
+	 * ask for a preview while a catalogue is loading in the background (S2-1), and both must queue for NVD.
 	 */
-	private void waitForTurn() {
+	private synchronized void waitForTurn() {
 		if (lastRequest != null) {
 			Duration sinceLast = Duration.between(lastRequest, Instant.now());
 			Duration remaining = properties.nvd().requestDelay().minus(sinceLast);

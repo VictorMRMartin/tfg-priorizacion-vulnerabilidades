@@ -29,6 +29,16 @@ class CpeNamesTest {
 				.contains("cpe:2.3:a:nextcloud:nextcloud_server:31.0.4:-:*:*:-:*:*:*");
 	}
 
+	/** S2-5: what a product with no Git repository can take from the dictionary. */
+	@Test
+	void onlyAVersionWithNothingElseIsAPlainRelease() {
+		assertThat(CpeNames.isPlainRelease("cpe:2.3:a:vsftpd_project:vsftpd:3.0.3:*:*:*:*:*:*:*")).isTrue();
+		assertThat(CpeNames.isPlainRelease("cpe:2.3:a:proftpd:proftpd:1.3.10:rc5:*:*:*:*:*:*")).isFalse();
+		assertThat(CpeNames.isPlainRelease("cpe:2.3:a:nextcloud:nextcloud_server:31.0.4:-:*:*:enterprise:*:*:*"))
+				.isFalse();
+		assertThat(CpeNames.isPlainRelease("cpe:2.3:a:vsftpd_project:vsftpd:-:*:*:*:*:*:*:*")).isFalse();
+	}
+
 	@Test
 	void buildsTheNameWhenTheDictionaryLacksIt() {
 		assertThat(CpeNames.choose(List.of(), "6.0.1", "")).isEmpty();

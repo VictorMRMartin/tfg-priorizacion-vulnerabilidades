@@ -80,6 +80,17 @@ class CatalogGeneratorTest {
 	}
 
 	@Test
+	void theModelsAGroupExcludesAreNeverDrawn() {
+		for (String name : List.of("pequena", "mediana", "grande")) {
+			assertThat(build(profile(name), null).components()).as(name)
+					.noneMatch(c -> c.name().contains("Edge Gateway"));
+		}
+		assertThat(build(withoutExcludedModels(MEDIUM), null).components())
+				.as("without excludeModels the gateway is drawn as a workstation")
+				.anyMatch(c -> c.name().startsWith("Puesto") && c.name().contains("Edge Gateway"));
+	}
+
+	@Test
 	void eachLayerTakesItsVersionByItsRule() {
 		ScenarioFile catalogue = build(MEDIUM, null);
 
@@ -147,6 +158,18 @@ class CatalogGeneratorTest {
 	}
 
 	@Test
+	void anotherSeedAddsItselfToTheCodeSoItDoesNotReplaceTheProfilesCatalogue() {
+		ScenarioFile otherSeed = build(SMALL, 7L);
+		assertThat(otherSeed.code()).isEqualTo("pequena-s7");
+		assertThat(otherSeed.name()).isEqualTo("Pyme pequeña (semilla 7)");
+		assertThat(build(SMALL, 42L).code()).as("the profile's own seed").isEqualTo("pequena");
+
+		ScenarioFile both = CatalogGenerator.build(SMALL, CATALOG, new FakeSources(), 7L, LocalDate.of(2025, 5, 1));
+		assertThat(both.code()).isEqualTo("pequena-2025-s7");
+		assertThat(both.name()).isEqualTo("Pyme pequeña (T = 1 de mayo de 2025, semilla 7)");
+	}
+
+	@Test
 	void withoutAnyBuildInNvdWindowsKeepsTheBaseBuild() {
 		FakeSources noWindowsBuilds = new FakeSources() {
 			@Override
@@ -163,6 +186,40 @@ class CatalogGeneratorTest {
 				});
 	}
 
+	/** S2-5: with no Git repository, the highest plain release NVD knew 12 months before T (2025-05-01). */
+	@Test
+	void aProductWithoutARepositoryTakesItsVersionFromTheNvdDictionary() {
+		FunctionCatalog.Candidate noRepo = new FunctionCatalog.Candidate("cpe:2.3:a:maker:product", null, null, null);
+		FunctionCatalog catalog = new FunctionCatalog(null, CATALOG.functions().stream()
+				.map(f -> new FunctionCatalog.Function(f.id(), f.name(), f.mageritType(), f.assetType(), List.of(noRepo)))
+				.toList());
+		FakeSources nvd = new FakeSources() {
+			@Override
+			public List<ReleasedVersion> releases(FunctionCatalog.Candidate candidate) {
+				throw new AssertionError("Git must not be asked for " + candidate.key());
+			}
+
+			@Override
+			public List<CpeEntry> dictionary(String product) {
+				if (!product.equals(noRepo.cpe())) {
+					return super.dictionary(product);
+				}
+				return List.of(CpeEntry.of(product + ":3.0.2:*:*:*:*:*:*:*", LocalDate.of(2021, 2, 19), false),
+						CpeEntry.of(product + ":3.0.10:*:*:*:*:*:*:*", LocalDate.of(2021, 2, 19), false),
+						CpeEntry.of(product + ":3.0.11:rc1:*:*:*:*:*:*", LocalDate.of(2021, 2, 19), false),
+						CpeEntry.of(product + ":3.1.0:*:*:*:*:*:*:*", LocalDate.of(2026, 2, 1), false));
+			}
+		};
+		ScenarioFile catalogue = CatalogGenerator.build(SMALL, catalog, nvd, null, null);
+
+		assertThat(catalogue.components()).filteredOn(c -> c.cpe().contains(":maker:product:")).hasSize(6 + 2)
+				.allSatisfy(c -> {
+					assertThat(c.cpe()).isEqualTo("cpe:2.3:a:maker:product:3.0.10:*:*:*:*:*:*:*");
+					assertThat(c.version()).isEqualTo("3.0.10");
+					assertThat(c.versionSource()).contains("diccionario CPE de NVD", "2025-05-01", "aproximada");
+				});
+	}
+
 	private static ScenarioFile build(OrganizationProfile profile, Long seed) {
 		return CatalogGenerator.build(profile, CATALOG, new FakeSources(), seed, null);
 	}
@@ -171,11 +228,25 @@ class CatalogGeneratorTest {
 		return JSON.readValue(Path.of("..", "scenarios", "perfiles", name + ".json").toFile(), OrganizationProfile.class);
 	}
 
+	/** The same profile with no group excluding any model. */
+	private static OrganizationProfile withoutExcludedModels(OrganizationProfile p) {
+		List<OrganizationProfile.DeviceGroup> groups = p.devices().stream()
+				.map(g -> new OrganizationProfile.DeviceGroup(g.role(), g.label(), g.count(), g.types(), g.vendors(), null,
+						g.systems(), g.functions(), g.programs(), g.patchDelayMonths()))
+				.toList();
+		return new OrganizationProfile(p.description(), p.code(), p.name(), p.basedOn(), p.sector(), p.referenceDate(),
+				p.seed(),
+				p.patchDelayMonths(), p.assetBase(), groups, p.services());
+	}
+
 	private static ComponentType type(ComponentEntry component) {
 		return ComponentType.fromCpe(component.cpe());
 	}
 
-	/** A small asset base: three servers and four workstations with their firmware, two models without it. */
+	/**
+	 * A small asset base: three servers, four workstations and an IoT gateway that linuxhw files as Mini Pc, with
+	 * their firmware, and two models without it.
+	 */
 	private static class FakeSources implements CatalogGenerator.Sources {
 
 		private static final List<Equipment> EQUIPMENT = List.of(
@@ -187,7 +258,8 @@ class CatalogGeneratorTest {
 				model("Notebook", "Dell", "Latitude 5420", "dell:latitude_5420"),
 				new Equipment("Notebook", "Toshiba", "Satellite C55", "", "", "linuxhw"),
 				model("Desktop", "Hewlett-Packard", "EliteDesk 800 G6", "hp:elitedesk_800_g6"),
-				model("Mini Pc", "Lenovo", "ThinkCentre M70q", "lenovo:thinkcentre_m70q"));
+				model("Mini Pc", "Lenovo", "ThinkCentre M70q", "lenovo:thinkcentre_m70q"),
+				model("Mini Pc", "Dell", "Edge Gateway 5000", "dell:edge_gateway_5000"));
 
 		private static final Map<String, SoftwareProduct> SOFTWARE = Map.of(
 				"ubuntu", product("ubuntu", "Ubuntu", "cpe:2.3:o:canonical:ubuntu_linux",
