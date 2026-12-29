@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.UnaryOperator;
 
 import org.junit.jupiter.api.Test;
@@ -91,6 +93,20 @@ class ProfileCheckTest {
 				"' ' uses 'erp', which no device of the profile has",
 				"' ' uses the devices of role 'impresora', which the profile does not have",
 				"'Nada' uses no function and no device");
+	}
+
+	/** S3-1: only the products the catalogue has for a function of the server can be chosen. */
+	@Test
+	void aChosenProductMustBeOneOfAFunctionOfTheServer() {
+		Map<String, String> wrong = new LinkedHashMap<>();
+		wrong.put("servidor-web", "mysql_mysql");
+		wrong.put("base-datos", "mariadb_mariadb");
+
+		assertThat(ProfileCheck.of(CatalogGeneratorTest.choosing(SMALL, wrong), CATALOG).problems()).containsExactly(
+				"'Servidor web y de correo' chooses 'mysql_mysql', which is not a product of 'servidor-web'",
+				"'Servidor web y de correo' chooses a product for 'base-datos', a function it does not have");
+		OrganizationProfile right = CatalogGeneratorTest.choosing(SMALL, Map.of("servidor-web", "f5_nginx"));
+		assertThat(ProfileCheck.of(right, CATALOG).ok()).isTrue();
 	}
 
 	@Test

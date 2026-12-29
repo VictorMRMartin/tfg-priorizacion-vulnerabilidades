@@ -77,6 +77,13 @@ public final class ProfileCheck {
 					problems.add("'" + label + "' has the function '" + function + "', which the catalogue does not have");
 				}
 			}
+			group.products().forEach((function, product) -> {
+				if (!group.functions().contains(function)) {
+					problems.add("'" + label + "' chooses a product for '" + function + "', a function it does not have");
+				} else if (known.contains(function) && catalog.function(function).candidate(product).isEmpty()) {
+					problems.add("'" + label + "' chooses '" + product + "', which is not a product of '" + function + "'");
+				}
+			});
 			functionsOnDevices.addAll(group.functions());
 			roles.add(group.role());
 		}
