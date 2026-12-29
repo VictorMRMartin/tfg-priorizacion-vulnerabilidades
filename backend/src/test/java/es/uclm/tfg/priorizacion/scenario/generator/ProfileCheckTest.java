@@ -98,7 +98,8 @@ class ProfileCheckTest {
 		OrganizationProfile wrong = new OrganizationProfile(SMALL.description(), "../Mi Pyme", "", "pequena",
 				SMALL.sector(), SMALL.referenceDate(), -1L, SMALL.patchDelayMonths(), SMALL.assetBase(),
 				SMALL.devices().stream().map(g -> new OrganizationProfile.DeviceGroup(g.role(), "Puesto", 0, g.types(),
-						g.vendors(), g.excludeModels(), g.systems(), g.functions(), g.programs(), g.patchDelayMonths()))
+						g.vendors(), g.excludeModels(), g.systems(), g.functions(), g.products(), g.programs(),
+						g.patchDelayMonths()))
 						.toList(),
 				SMALL.services());
 

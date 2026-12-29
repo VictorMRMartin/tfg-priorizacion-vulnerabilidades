@@ -1,6 +1,7 @@
 package es.uclm.tfg.priorizacion.scenario.generator;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * scenarios/catalogo-funciones.json, written by hand: for each business function, its MAGERIT asset type (S2-5) and
@@ -22,6 +23,11 @@ public record FunctionCatalog(String description, List<Function> functions) {
 	 */
 	public record Function(String id, String name, MageritAssetType mageritType, String assetType,
 			List<Candidate> candidates) {
+
+		/** The candidate with this key (vendor_product), if the function has it. */
+		public Optional<Candidate> candidate(String key) {
+			return candidates.stream().filter(c -> c.key().equals(key)).findFirst();
+		}
 	}
 
 	/**
@@ -44,7 +50,7 @@ public record FunctionCatalog(String description, List<Function> functions) {
 			return repo != null;
 		}
 
-		/** vendor_product, used to name the version file and the Git cache. */
+		/** vendor_product: names the version file and the Git cache, and the product a profile chooses (S3-1). */
 		public String key() {
 			String[] parts = cpe.split(":");
 			return parts[3] + "_" + parts[4];

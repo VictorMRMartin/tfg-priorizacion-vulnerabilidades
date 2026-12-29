@@ -286,7 +286,8 @@ public class CatalogGenerator {
 
 				List<String> top = new ArrayList<>();
 				for (String function : group.functions()) {
-					String program = function(device, catalog.function(function), os, programsCutoff);
+					String program = function(device, catalog.function(function), group.products().get(function), os,
+							programsCutoff);
 					byFunction.computeIfAbsent(function, f -> new ArrayList<>()).add(program);
 					top.add(program);
 				}
@@ -382,9 +383,15 @@ public class CatalogGenerator {
 		/**
 		 * A catalogue function as the sprint 0 generator does it. A candidate with no official Git repository takes the
 		 * highest plain release NVD knew on the cut-off date (rule 1), so no version is written by hand (S2-5).
+		 * @param chosen the product the profile chooses (S3-1); null = the one drawn. One is drawn in any case, so
+		 *               choosing a product does not change what the seed gives everything else
 		 */
-		private String function(String device, FunctionCatalog.Function function, String runsOn, LocalDate cutoff) {
-			FunctionCatalog.Candidate candidate = ScenarioGenerator.pick(function.candidates(), random);
+		private String function(String device, FunctionCatalog.Function function, String chosen, String runsOn,
+				LocalDate cutoff) {
+			FunctionCatalog.Candidate drawn = ScenarioGenerator.pick(function.candidates(), random);
+			FunctionCatalog.Candidate candidate = chosen == null ? drawn
+					: function.candidate(chosen).orElseThrow(() -> new IllegalArgumentException(
+							"'" + chosen + "' is not a product of the function '" + function.id() + "'"));
 			String product = candidate.cpe().split(":")[4].replace('_', ' ');
 			if (!candidate.hasRepo()) {
 				List<CpeEntry> releases = sources.dictionary(candidate.cpe()).stream()

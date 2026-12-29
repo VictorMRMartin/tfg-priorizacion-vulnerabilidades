@@ -68,6 +68,17 @@ class ProfileFilesTest {
 		assertThat(generator.profiles()).extracting(OrganizationProfile::code).contains("gestoria");
 	}
 
+	/** S3-1: the product chosen is kept; a group with none says nothing, as the profiles saved before. */
+	@Test
+	void theChosenProductsAreSavedAndAGroupWithNoneSaysNothing() throws IOException {
+		files.save(gestoria());
+
+		assertThat(files.read("gestoria").orElseThrow().devices()).extracting(OrganizationProfile.DeviceGroup::products)
+				.containsExactly(Map.of("servidor-web", "f5_nginx"), Map.of(), Map.of());
+		assertThat(Files.readString(scenarios.resolve("perfiles").resolve("gestoria.json")))
+				.containsOnlyOnce("\"products\"");
+	}
+
 	@Test
 	void aNewServiceGetsTheDefaultControlsAndTheWafOnlyInTheDmzWithAWebApplication() {
 		OrganizationProfile saved = files.save(gestoria());
@@ -120,7 +131,7 @@ class ProfileFilesTest {
 
 	/**
 	 * The example of a gestoría, copied from the small profile: the web server keeps only the shop and SSH, the files
-	 * server also has Nextcloud's function, and there are 8 workstations.
+	 * server also has Nextcloud's function, and there are 8 workstations. Its web server is nginx, chosen (S3-1).
 	 */
 	private static OrganizationProfile gestoria() {
 		OrganizationProfile p = ProfileCheckTest.profile("pequena");
@@ -129,8 +140,10 @@ class ProfileFilesTest {
 			List<String> functions = g.label().startsWith("Servidor web")
 					? List.of("tienda-online", "servidor-web", "lenguaje-web", "acceso-remoto")
 					: g.functions();
+			Map<String, String> products = g.label().startsWith("Servidor web") ? Map.of("servidor-web", "f5_nginx") : null;
 			devices.add(new OrganizationProfile.DeviceGroup(g.role(), g.label(), g.role().equals("puesto") ? 8 : 1,
-					g.types(), g.vendors(), g.excludeModels(), g.systems(), functions, g.programs(), g.patchDelayMonths()));
+					g.types(), g.vendors(), g.excludeModels(), g.systems(), functions, products, g.programs(),
+					g.patchDelayMonths()));
 		}
 		List<OrganizationProfile.ServiceSpec> services = List.of(
 				new OrganizationProfile.ServiceSpec("Web de la gestoría", Exposure.DMZ, "B", "M", "M",

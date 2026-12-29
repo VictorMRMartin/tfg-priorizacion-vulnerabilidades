@@ -42,15 +42,23 @@ public record OrganizationProfile(
 	 *                         as likely as the others; null = every maker with models of these types
 	 * @param excludeModels    regular expression of the models of these types that do not fit the group, e.g. the
 	 *                         IoT gateways that linuxhw files as Mini Pc are no workstations (S2-1); null = none
+	 * @param products         the product chosen for some of these functions (S3-1), as the vendor_product of one of
+	 *                         the function's candidates, e.g. base-datos: mariadb_mariadb; every device of the group
+	 *                         has it. The functions that are not here draw theirs with the seed
 	 * @param patchDelayMonths the patch delay of each layer of these devices; a missing one is the profile's
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	public record DeviceGroup(String role, String label, int count, List<String> types, List<String> vendors,
-			String excludeModels, List<SoftwareChoice> systems, List<String> functions, List<SoftwareChoice> programs,
+			String excludeModels, List<SoftwareChoice> systems, List<String> functions,
+			@JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> products, List<SoftwareChoice> programs,
 			LayerDelays patchDelayMonths) {
 
 		public List<String> functions() {
 			return functions == null ? List.of() : functions;
+		}
+
+		public Map<String, String> products() {
+			return products == null ? Map.of() : products;
 		}
 
 		public List<SoftwareChoice> programs() {

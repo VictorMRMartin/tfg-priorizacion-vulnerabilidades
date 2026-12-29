@@ -1,11 +1,13 @@
 package es.uclm.tfg.priorizacion.scenario.generator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +67,38 @@ class CatalogGeneratorTest {
 						"php 1.0 (Intérprete del lenguaje de la web)", "postfix 1.0 (Servidor de correo)",
 						"webmail 1.0 (Correo web)", "openssh 1.0 (Acceso remoto de administración (SSH))",
 						"samba 1.0 (Ficheros compartidos)", "openssh 1.0 (Acceso remoto de administración (SSH))");
+	}
+
+	/** S3-1: the small profile draws WordPress and Apache; with PrestaShop and nginx chosen, only those two change. */
+	@Test
+	void aChosenProductReplacesTheDrawnOneAndNothingElseChanges() {
+		List<ComponentEntry> drawn = build(SMALL, null).components();
+		List<ComponentEntry> chosen = build(choosing(SMALL,
+				Map.of("tienda-online", "prestashop_prestashop", "servidor-web", "f5_nginx")), null).components();
+
+		assertThat(chosen).hasSameSizeAs(drawn);
+		assertThat(chosen).filteredOn(c -> !drawn.contains(c)).extracting(c -> c.name().split(" · ")[1])
+				.containsExactly("prestashop 1.0 (Tienda online (CMS))", "nginx 1.0 (Servidor web)");
+	}
+
+	/** S3-1: whatever the seed draws, the group has the product chosen. */
+	@Test
+	void theChosenProductIsThereWithAnySeed() {
+		OrganizationProfile profile = choosing(MEDIUM, Map.of("servidor-web", "f5_nginx"));
+
+		for (long seed = 1; seed <= 20; seed++) {
+			assertThat(build(profile, seed).components()).as("seed " + seed)
+					.filteredOn(c -> c.name().endsWith("(Servidor web)"))
+					.isNotEmpty().allSatisfy(c -> assertThat(c.cpe()).contains(":f5:nginx:"));
+		}
+	}
+
+	@Test
+	void aProductTheFunctionDoesNotHaveIsNotGenerated() {
+		OrganizationProfile wrong = choosing(SMALL, Map.of("servidor-web", "mysql_mysql"));
+
+		assertThatThrownBy(() -> build(wrong, null)).isInstanceOf(IllegalArgumentException.class)
+				.hasMessage("'mysql_mysql' is not a product of the function 'servidor-web'");
 	}
 
 	@Test
@@ -251,11 +285,21 @@ class CatalogGeneratorTest {
 		return JSON.readValue(Path.of("..", "scenarios", "perfiles", name + ".json").toFile(), OrganizationProfile.class);
 	}
 
+	/** The same profile with these products chosen in its first server. */
+	static OrganizationProfile choosing(OrganizationProfile p, Map<String, String> products) {
+		List<OrganizationProfile.DeviceGroup> groups = new ArrayList<>(p.devices());
+		OrganizationProfile.DeviceGroup g = groups.getFirst();
+		groups.set(0, new OrganizationProfile.DeviceGroup(g.role(), g.label(), g.count(), g.types(), g.vendors(),
+				g.excludeModels(), g.systems(), g.functions(), products, g.programs(), g.patchDelayMonths()));
+		return new OrganizationProfile(p.description(), p.code(), p.name(), p.basedOn(), p.sector(), p.referenceDate(),
+				p.seed(), p.patchDelayMonths(), p.assetBase(), groups, p.services());
+	}
+
 	/** The same profile with no group excluding any model. */
 	private static OrganizationProfile withoutExcludedModels(OrganizationProfile p) {
 		List<OrganizationProfile.DeviceGroup> groups = p.devices().stream()
 				.map(g -> new OrganizationProfile.DeviceGroup(g.role(), g.label(), g.count(), g.types(), g.vendors(), null,
-						g.systems(), g.functions(), g.programs(), g.patchDelayMonths()))
+						g.systems(), g.functions(), g.products(), g.programs(), g.patchDelayMonths()))
 				.toList();
 		return new OrganizationProfile(p.description(), p.code(), p.name(), p.basedOn(), p.sector(), p.referenceDate(),
 				p.seed(),
