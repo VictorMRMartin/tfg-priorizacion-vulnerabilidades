@@ -3,7 +3,10 @@ package es.uclm.tfg.priorizacion.scenario.generator;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +45,26 @@ class CatalogGeneratorTest {
 		assertThat(build(SMALL, null)).isEqualTo(build(SMALL, null));
 		assertThat(build(SMALL, 7L)).isNotEqualTo(build(SMALL, null));
 		assertThat(build(SMALL, null).seed()).isEqualTo(42L);
+	}
+
+	/**
+	 * S3-1: the profiles written before a product could be chosen keep their catalogue, draw by draw. The programs of
+	 * the small one can be read here; the digest covers every component and service of the three. It only has to
+	 * change if a profile or the products of catalogo-funciones.json change.
+	 */
+	@Test
+	void theProfilesWithNoChosenProductKeepTheirCatalogue() {
+		Map<String, String> digests = Map.of("pequena", digest(build(SMALL, null)), "mediana", digest(build(MEDIUM, null)),
+				"grande", digest(build(profile("grande"), null)));
+
+		assertThat(digests).isEqualTo(Map.of("pequena", "a1db8be3a474e348", "mediana", "3782fc4b441170e1", "grande",
+				"ce80d7b52e5cab1a"));
+		assertThat(build(SMALL, null).components()).filteredOn(c -> c.name().endsWith(")"))
+				.extracting(c -> c.name().split(" · ")[1])
+				.containsExactly("wordpress 1.0 (Tienda online (CMS))", "http server 1.0 (Servidor web)",
+						"php 1.0 (Intérprete del lenguaje de la web)", "postfix 1.0 (Servidor de correo)",
+						"webmail 1.0 (Correo web)", "openssh 1.0 (Acceso remoto de administración (SSH))",
+						"samba 1.0 (Ficheros compartidos)", "openssh 1.0 (Acceso remoto de administración (SSH))");
 	}
 
 	@Test
@@ -237,6 +260,16 @@ class CatalogGeneratorTest {
 		return new OrganizationProfile(p.description(), p.code(), p.name(), p.basedOn(), p.sector(), p.referenceDate(),
 				p.seed(),
 				p.patchDelayMonths(), p.assetBase(), groups, p.services());
+	}
+
+	/** The first 16 hexadecimal digits of the SHA-256 of the catalogue as JSON. */
+	private static String digest(ScenarioFile catalogue) {
+		try {
+			byte[] hash = MessageDigest.getInstance("SHA-256").digest(JSON.writeValueAsBytes(catalogue));
+			return HexFormat.of().formatHex(hash, 0, 8);
+		} catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static ComponentType type(ComponentEntry component) {
