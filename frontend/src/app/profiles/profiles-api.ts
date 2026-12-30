@@ -29,6 +29,8 @@ export interface DeviceGroup {
   count: number;
   /** The catalogue functions of a server. */
   functions?: string[];
+  /** The product chosen for some of them (function -> product key); the generator draws the others (S3-1). */
+  products?: Record<string, string>;
   [kept: string]: unknown;
 }
 
@@ -57,6 +59,8 @@ export interface CatalogFunction {
   mageritType: string;
   /** The name of that type in MAGERIT, e.g. "sistema de gestión de bases de datos" */
   mageritName: string;
+  /** The products a server can have for it (S3-1) */
+  products: { key: string; name: string }[];
 }
 
 /** The calls of the page «Perfiles» (S2-4) to the backend. */

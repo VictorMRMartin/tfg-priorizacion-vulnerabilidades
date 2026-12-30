@@ -105,8 +105,8 @@ const ZONES: { code: Zone; name: string }[] = [
       <section class="card">
         <h3>2. Servidores</h3>
         <p class="hint small">
-          Cada grupo son servidores iguales: cuántos hay y qué funciones del catálogo lleva cada uno (el generador
-          sortea un producto real para cada función, como Apache o nginx para «Servidor web»). Entre corchetes, el
+          Cada grupo son servidores iguales: cuántos hay y qué funciones lleva cada uno. En cada función, elige el
+          producto que usa tu empresa o deja «Aleatorio» para que lo sortee el generador. Entre corchetes, el
           tipo de activo de MAGERIT v3 de cada función (libro II), como [SW.std.dbms], gestor de bases de datos.
         </p>
         @for (g of p.devices; track $index; let i = $index) {
@@ -134,6 +134,24 @@ const ZONES: { code: Zone; name: string }[] = [
                 </mat-select>
               </mat-form-field>
               <button mat-button type="button" (click)="removeDevice(i)" [disabled]="servers() === 1">Quitar</button>
+              @if (g.functions?.length) {
+                <div class="products">
+                  @for (f of withChoice(g); track f.id) {
+                    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="product">
+                      <mat-label>{{ f.name }}</mat-label>
+                      <mat-select [value]="g.products?.[f.id] ?? ''" (selectionChange)="setProduct(i, f.id, $event.value)">
+                        <mat-option value="">Aleatorio</mat-option>
+                        @for (product of f.products; track product.key) {
+                          <mat-option [value]="product.key">{{ product.name }}</mat-option>
+                        }
+                      </mat-select>
+                    </mat-form-field>
+                  }
+                  @for (f of withoutChoice(g); track f.id) {
+                    <span class="muted small">{{ f.name }}: {{ f.products[0].name }}</span>
+                  }
+                </div>
+              }
             </div>
           }
         }
@@ -248,6 +266,9 @@ const ZONES: { code: Zone; name: string }[] = [
     .wide { width: 240px; }
     .narrow { width: 110px; }
     .functions { flex: 1; min-width: 260px; }
+    /* The products of a server, in their own line under its functions */
+    .products { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; margin-bottom: 8px; }
+    .product { width: 230px; }
     .magerit { margin-left: 6px; color: #667; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
     .level { width: 92px; }
     .zone { width: 175px; }
@@ -337,7 +358,7 @@ export class ProfileEditorPage {
               basedOn: profile.code,
               description: '',
               devices: [
-                ...(server ? [{ ...structuredClone(server), label: 'Servidor 1', count: 1, functions: [] }] : []),
+                ...(server ? [{ ...structuredClone(server), label: 'Servidor 1', count: 1, functions: [], products: {} }] : []),
                 ...profile.devices.filter((g) => g.role !== SERVER).map((g) => ({ ...structuredClone(g), count: 10 })),
               ],
               services: [emptyService()],
@@ -403,7 +424,30 @@ export class ProfileEditorPage {
   }
 
   protected setFunctions(i: number, functions: string[]): void {
-    this.edit((d) => (d.devices[i].functions = functions));
+    this.edit((d) => {
+      const g = d.devices[i];
+      g.functions = functions;
+      // A function taken away takes its product with it
+      g.products = Object.fromEntries(Object.entries(g.products ?? {}).filter(([f]) => functions.includes(f)));
+    });
+  }
+
+  /** S3-1: the product of a function of this server; '' leaves it to the generator. */
+  protected setProduct(i: number, functionId: string, product: string): void {
+    this.edit((d) => {
+      const { [functionId]: _, ...others } = d.devices[i].products ?? {};
+      d.devices[i].products = product ? { ...others, [functionId]: product } : others;
+    });
+  }
+
+  /** The functions of a server with several products to choose from, in the order of the catalogue. */
+  protected withChoice(g: DeviceGroup): CatalogFunction[] {
+    return this.functions().filter((f) => g.functions?.includes(f.id) && f.products.length > 1);
+  }
+
+  /** The ones with a single product, which the page only names. */
+  protected withoutChoice(g: DeviceGroup): CatalogFunction[] {
+    return this.functions().filter((f) => g.functions?.includes(f.id) && f.products.length === 1);
   }
 
   protected setServiceName(i: number, name: string): void {
@@ -423,6 +467,7 @@ export class ProfileEditorPage {
           label: `Servidor ${this.servers() + 1}`,
           count: 1,
           functions: [],
+          products: {},
         }),
       );
     }
@@ -579,6 +624,11 @@ function check(
       problems.push(`«${label}» tiene que tener entre 1 y ${MAX_COUNT} equipos.`);
     }
     (g.functions ?? []).forEach((f) => onDevices.add(f));
+    for (const [f, product] of Object.entries(g.products ?? {})) {
+      if (!functions.find((o) => o.id === f)?.products.some((o) => o.key === product)) {
+        problems.push(`«${label}» tiene en ${fn(f)} un producto que no está en el catálogo: elige otro.`);
+      }
+    }
   }
   const roles = new Set(p.devices.map((g) => g.role));
 
