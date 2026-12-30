@@ -65,6 +65,17 @@ class ProfileControllerTest {
 				.andExpect(jsonPath("$[?(@.id == 'cortafuegos')].mageritType").value(contains("HW.network.firewall")));
 	}
 
+	/** S3-1: the products to choose from, with the key a profile saves and the name the page shows. */
+	@Test
+	void eachFunctionHasItsProducts() throws Exception {
+		mvc.perform(get("/api/functions"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.id == 'base-datos')].products[*].name")
+						.value(contains("MySQL", "MariaDB", "PostgreSQL")))
+				.andExpect(jsonPath("$[?(@.id == 'servidor-web')].products[*].key")
+						.value(contains("apache_http_server", "f5_nginx")));
+	}
+
 	@Test
 	void aWholeProfileToCopy() throws Exception {
 		mvc.perform(get("/api/profiles/{code}", "pequena"))

@@ -32,6 +32,7 @@ public record FunctionCatalog(String description, List<Function> functions) {
 
 	/**
 	 * A candidate product.
+	 * @param name       how the product is written, e.g. Apache HTTP Server, for the page «Perfiles» (S3-1)
 	 * @param cpe        CPE prefix without version, e.g. cpe:2.3:a:apache:http_server
 	 * @param repo       the project's Git repository, where the release tags and their dates come from; null when it
 	 *                   has no official one, and its versions come from the NVD CPE dictionary (S2-5)
@@ -39,7 +40,7 @@ public record FunctionCatalog(String description, List<Function> functions) {
 	 *                   optional group "u" the update (OpenSSH's P1 becomes p1)
 	 * @param webApplication whether it is a web application, for the catalogues of S1-17 (optional, false if missing)
 	 */
-	public record Candidate(String cpe, String repo, String tagPattern, Boolean webApplication) {
+	public record Candidate(String name, String cpe, String repo, String tagPattern, Boolean webApplication) {
 
 		public boolean isWebApplication() {
 			return Boolean.TRUE.equals(webApplication);

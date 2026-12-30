@@ -65,6 +65,15 @@ class FunctionCatalogTest {
 				.extracting(FunctionCatalog.Candidate::key).containsExactly("vsftpd_project_vsftpd");
 	}
 
+	/** S3-1: the editor of profiles shows the name, and a profile saves the key. */
+	@Test
+	void everyProductHasANameAndNoFunctionRepeatsAKey() {
+		assertThat(CATALOG.functions()).allSatisfy(function -> {
+			assertThat(function.candidates()).extracting(FunctionCatalog.Candidate::name).doesNotContainNull();
+			assertThat(function.candidates()).extracting(FunctionCatalog.Candidate::key).doesNotHaveDuplicates();
+		});
+	}
+
 	private static Optional<ReleasedVersion> release(String function, String product, String tag) {
 		FunctionCatalog.Candidate candidate = CATALOG.function(function).candidates().stream()
 				.filter(c -> c.key().equals(product)).findFirst().orElseThrow();

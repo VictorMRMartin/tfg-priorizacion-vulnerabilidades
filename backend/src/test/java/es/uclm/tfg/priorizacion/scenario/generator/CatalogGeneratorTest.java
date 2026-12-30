@@ -246,7 +246,8 @@ class CatalogGeneratorTest {
 	/** S2-5: with no Git repository, the highest plain release NVD knew 12 months before T (2025-05-01). */
 	@Test
 	void aProductWithoutARepositoryTakesItsVersionFromTheNvdDictionary() {
-		FunctionCatalog.Candidate noRepo = new FunctionCatalog.Candidate("cpe:2.3:a:maker:product", null, null, null);
+		FunctionCatalog.Candidate noRepo = new FunctionCatalog.Candidate("Product", "cpe:2.3:a:maker:product", null, null,
+				null);
 		FunctionCatalog catalog = new FunctionCatalog(null, CATALOG.functions().stream()
 				.map(f -> new FunctionCatalog.Function(f.id(), f.name(), f.mageritType(), f.assetType(), List.of(noRepo)))
 				.toList());
