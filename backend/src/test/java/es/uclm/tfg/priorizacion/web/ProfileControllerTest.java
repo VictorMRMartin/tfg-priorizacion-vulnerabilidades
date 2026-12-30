@@ -53,16 +53,16 @@ class ProfileControllerTest {
 				.andExpect(jsonPath("$[2].webApplication").value(false));
 	}
 
-	/** S2-5: every function says the MAGERIT v3 asset type it corresponds to, with its name in book II. */
+	/** S3-1: every function says its general type of asset in MAGERIT v4. */
 	@Test
 	void eachFunctionHasItsMageritAssetType() throws Exception {
 		mvc.perform(get("/api/functions"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$[*].mageritType", hasSize(18)))
-				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritType").value(contains("SW.std.dbms")))
-				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritName")
-						.value(contains("sistema de gestión de bases de datos")))
-				.andExpect(jsonPath("$[?(@.id == 'cortafuegos')].mageritType").value(contains("HW.network.firewall")));
+				.andExpect(jsonPath("$[?(@.id == 'base-datos')].mageritType")
+						.value(contains("Aplicaciones informáticas (software)")))
+				.andExpect(jsonPath("$[?(@.id == 'cortafuegos')].mageritType")
+						.value(contains("Equipos informáticos (hardware)")));
 	}
 
 	/** S3-1: the products to choose from, with the key a profile saves and the name the page shows. */

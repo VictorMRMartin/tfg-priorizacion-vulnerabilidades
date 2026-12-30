@@ -106,8 +106,8 @@ const ZONES: { code: Zone; name: string }[] = [
         <h3>2. Servidores</h3>
         <p class="hint small">
           Cada grupo son servidores iguales: cuántos hay y qué funciones lleva cada uno. En cada función, elige el
-          producto que usa tu empresa o deja «Aleatorio» para que lo sortee el generador. Entre corchetes, el
-          tipo de activo de MAGERIT v3 de cada función (libro II), como [SW.std.dbms], gestor de bases de datos.
+          producto que usa tu empresa o deja «Aleatorio» para que lo sortee el generador. Junto a cada
+          función de la lista, su tipo de activo en MAGERIT 4.
         </p>
         @for (g of p.devices; track $index; let i = $index) {
           @if (g.role === server) {
@@ -127,8 +127,8 @@ const ZONES: { code: Zone; name: string }[] = [
                   (selectionChange)="setFunctions(i, $event.value)">
                   <mat-select-trigger>{{ functionNames(g.functions) }}</mat-select-trigger>
                   @for (f of functions(); track f.id) {
-                    <mat-option [value]="f.id" [title]="mageritTitle(f)">
-                      {{ f.name }} <span class="magerit">[{{ f.mageritType }}]</span>
+                    <mat-option [value]="f.id">
+                      {{ f.name }} <span class="magerit">{{ f.mageritType }}</span>
                     </mat-option>
                   }
                 </mat-select>
@@ -198,8 +198,8 @@ const ZONES: { code: Zone; name: string }[] = [
                   <mat-option [value]="'r:' + r.role">Todos los {{ r.label }}</mat-option>
                 }
                 @for (f of functions(); track f.id) {
-                  <mat-option [value]="'f:' + f.id" [title]="mageritTitle(f)">
-                    {{ f.name }} <span class="magerit">[{{ f.mageritType }}]</span>
+                  <mat-option [value]="'f:' + f.id">
+                    {{ f.name }} <span class="magerit">{{ f.mageritType }}</span>
                   </mat-option>
                 }
               </mat-select>
@@ -269,7 +269,7 @@ const ZONES: { code: Zone; name: string }[] = [
     /* The products of a server, in their own line under its functions */
     .products { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 14px 12px; align-items: center; margin-bottom: 8px; }
     .product { width: 230px; }
-    .magerit { margin-left: 6px; color: #667; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+    .magerit { margin-left: 6px; color: #667; font-size: 12px; }
     .level { width: 92px; }
     .zone { width: 175px; }
     .full { width: 100%; }
@@ -497,11 +497,6 @@ export class ProfileEditorPage {
     return [...(s.roles ?? []).map((r) => 'Todos los ' + (roles.get(r) ?? r)), this.functionNames(s.functions)]
       .filter((x) => x)
       .join(', ');
-  }
-
-  /** S2-5: the MAGERIT v3 asset type of a function, in full. */
-  protected mageritTitle(f: CatalogFunction): string {
-    return `MAGERIT v3, libro II: [${f.mageritType}] ${f.mageritName}`;
   }
 
   /** What a service uses, as the options of its list: 'f:' + a function, 'r:' + a role. */

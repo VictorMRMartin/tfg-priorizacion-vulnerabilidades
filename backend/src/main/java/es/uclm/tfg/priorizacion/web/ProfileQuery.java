@@ -40,17 +40,16 @@ public class ProfileQuery {
 
 	/**
 	 * A function a server can have and a service can use.
-	 * @param mageritType its MAGERIT v3 asset type, e.g. SW.std.dbms (S2-5)
-	 * @param mageritName the name of that type in MAGERIT, e.g. "sistema de gestión de bases de datos"
+	 * @param mageritType its general type of asset in MAGERIT v4, e.g. "Aplicaciones informáticas (software)" (S3-1)
 	 * @param products    the products a server can have for it, to choose one (S3-1)
 	 */
 	public record FunctionView(String id, String name, String assetType, boolean webApplication, String mageritType,
-			String mageritName, List<ProductView> products) {
+			List<ProductView> products) {
 
 		static FunctionView of(FunctionCatalog.Function function) {
 			return new FunctionView(function.id(), function.name(), function.assetType(),
 					function.candidates().stream().anyMatch(FunctionCatalog.Candidate::isWebApplication),
-					function.mageritType().code(), function.mageritType().label(),
+					function.mageritType().generalType(),
 					function.candidates().stream().map(c -> new ProductView(c.key(), c.name())).toList());
 		}
 	}

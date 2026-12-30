@@ -55,10 +55,8 @@ export interface CatalogFunction {
   name: string;
   assetType: string;
   webApplication: boolean;
-  /** Its MAGERIT v3 asset type, e.g. SW.std.dbms (S2-5) */
+  /** Its general type of asset in MAGERIT v4, e.g. "Aplicaciones informáticas (software)" (S3-1) */
   mageritType: string;
-  /** The name of that type in MAGERIT, e.g. "sistema de gestión de bases de datos" */
-  mageritName: string;
   /** The products a server can have for it (S3-1) */
   products: { key: string; name: string }[];
 }

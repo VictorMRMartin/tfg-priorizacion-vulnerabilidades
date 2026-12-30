@@ -9,7 +9,8 @@ import es.uclm.tfg.priorizacion.vulnerability.CvssImpact;
 /**
  * The MAGERIT threats the MVP works with (S1-7). MARISMA values threats, not CVEs, so every CVE falls into one or
  * more of them: in the MVP from its CVSS impact (S1-8), from sprint 2 through CWE -> CAPEC, as MARISMA-BP does.
- * The names are the ones of the MAGERIT v3 catalogue.
+ * The names are the same in MAGERIT v3 and v4; the codes are the ones of v3, because v4 has none, so the pages only
+ * show the names (S3-1).
  */
 public enum Threat {
 
@@ -54,7 +55,7 @@ public enum Threat {
 		return impact == CvssImpact.LOW || impact == CvssImpact.HIGH;
 	}
 
-	/** MAGERIT code, e.g. A.11. */
+	/** MAGERIT v3 code, e.g. A.11. */
 	public String getCode() {
 		return code;
 	}

@@ -24,6 +24,16 @@ class MageritAssetTypeTest {
 		assertThat(JSON.writeValueAsString(function.mageritType())).isEqualTo("\"SW.std.dbms\"");
 	}
 
+	/** S3-1: the general type of v4 of each family, and the two of [HW] that v4 puts with the networks. */
+	@Test
+	void aTypeHasItsGeneralTypeInMagerit4() {
+		assertThat(MageritAssetType.SW_STD_DBMS.generalType()).isEqualTo("Aplicaciones informáticas (software)");
+		assertThat(MageritAssetType.HW_NETWORK_FIREWALL.generalType()).isEqualTo("Equipos informáticos (hardware)");
+		assertThat(MageritAssetType.HW_BP.generalType()).isEqualTo("Redes y comunicaciones");
+		assertThat(MageritAssetType.HW_NETWORK.generalType()).isEqualTo("Redes y comunicaciones");
+		assertThat(MageritAssetType.S_DIR.generalType()).isEqualTo("Servicios auxiliares");
+	}
+
 	/** A code that is not a type of the catalogue stops the catalogue from loading, rather than going unnoticed. */
 	@Test
 	void anUnknownCodeDoesNotLoad() {

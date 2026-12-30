@@ -10,6 +10,8 @@ import com.fasterxml.jackson.annotation.JsonValue;
  * correspond to (S2-5). Written as MAGERIT nests them: [SW] software, [std] off the shelf, [dbms] database
  * management system gives SW.std.dbms. Only the types the catalogue uses are here; a function with any other code
  * does not load.
+ * <p>
+ * MAGERIT v4 (2026) has no such detailed catalogue, only general types of asset, and those are the ones shown (S3-1).
  */
 public enum MageritAssetType {
 
@@ -46,6 +48,20 @@ public enum MageritAssetType {
 	/** Its name in book II, in Spanish. */
 	public String label() {
 		return label;
+	}
+
+	/**
+	 * The general type of MAGERIT v4 (section 4.1.2.2) it belongs to, in Spanish. V4 puts the security devices, like
+	 * a firewall, with the hardware, and the local network and the VPN with the networks.
+	 */
+	public String generalType() {
+		return switch (this) {
+			case SW_STD, SW_STD_WWW, SW_STD_APP, SW_STD_EMAIL_CLIENT, SW_STD_EMAIL_SERVER, SW_STD_FILE, SW_STD_DBMS,
+					SW_STD_TS, SW_STD_BACKUP -> "Aplicaciones informáticas (software)";
+			case HW_NETWORK_FIREWALL, HW_PERIPHERAL_PRINT -> "Equipos informáticos (hardware)";
+			case HW_BP, HW_NETWORK -> "Redes y comunicaciones";
+			case S_FTP, S_DIR -> "Servicios auxiliares";
+		};
 	}
 
 	/** @throws IllegalArgumentException if the catalogue does not use that type */

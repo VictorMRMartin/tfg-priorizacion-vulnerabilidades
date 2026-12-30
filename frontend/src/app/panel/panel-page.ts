@@ -291,8 +291,9 @@ export class PanelPage {
     if (!c) {
       return '';
     }
-    const threats = c.threats.map((t) => t.code).join(', ');
-    return `${c.label}. Frena ${threats}.${c.onlyWhen ? ' Solo cuenta si: ' + c.onlyWhen + '.' : ''}`;
+    // Only the names of the threats: MAGERIT v4 has no codes for them (S3-1)
+    const threats = c.threats.map((t) => t.label.toLowerCase()).join(', ');
+    return `${c.label}. Frena: ${threats}.${c.onlyWhen ? ' Solo cuenta si: ' + c.onlyWhen + '.' : ''}`;
   }
 
   protected moveOf(cve: string): Move | undefined {
