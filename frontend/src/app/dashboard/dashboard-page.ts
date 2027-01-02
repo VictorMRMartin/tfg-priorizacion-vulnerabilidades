@@ -11,6 +11,7 @@ import { ResolutionBar, ResolutionState, ResolveButton } from '../shared/resolut
 import { ScenarioState } from '../shared/scenario-state';
 import { COMPARED } from '../shared/strategy-comparison';
 import { DashboardApi, DashboardView } from './dashboard-api';
+import { ResolutionHistory } from './resolution-history';
 
 /** As in the panel (RF-30) */
 const DEFAULT_TARGET_LEVEL = 5;
@@ -19,11 +20,12 @@ const DEFAULT_TARGET_LEVEL = 5;
  * S2-2 Cuadro de mandos (RF-36): for the catalogue of the top bar, the indicators (CVEs in KEV on day T, above the
  * target level of S3 and with the shortest deadline of S5), the first 10 CVEs of all six strategies combined by
  * reciprocal rank fusion, and the first 10 of each one in columns. Each CVE leads to its detail; pointing at one marks
- * it everywhere on the page. Marking one as resolved works everything out again without it (S3-2).
+ * it everywhere on the page. Marking one as resolved works everything out again without it and
+ * adds it to the history (S3-2).
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [DecimalPipe, RouterLink, MatProgressBarModule, CvssBadge, KevBadge, ResolutionBar, ResolveButton],
+  imports: [DecimalPipe, RouterLink, MatProgressBarModule, CvssBadge, KevBadge, ResolutionBar, ResolutionHistory, ResolveButton],
   template: `
     <h2>Cuadro de mandos de «{{ state.current()?.name ?? state.code() }}»</h2>
     <p class="hint">
@@ -32,6 +34,7 @@ const DEFAULT_TARGET_LEVEL = 5;
       por una se marca en toda la página.
     </p>
     <app-resolution-bar />
+    <app-resolution-history />
     <mat-progress-bar mode="indeterminate" [style.visibility]="loading() ? 'visible' : 'hidden'" />
     @if (error(); as e) {
       <p class="error">{{ e }}</p>
