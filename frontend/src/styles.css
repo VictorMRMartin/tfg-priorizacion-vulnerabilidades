@@ -32,6 +32,12 @@ html {
   --mat-form-field-container-vertical-padding: 12px;
 }
 
+/* What is resolved, the same green on every page (S3-2) */
+:root {
+  --resolved: #0aac23;
+  --resolved-track: #d8ecd6;
+}
+
 body {
   margin: 0;
   font-family: var(--app-font);

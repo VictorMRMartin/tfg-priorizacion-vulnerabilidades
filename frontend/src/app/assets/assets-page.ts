@@ -29,7 +29,7 @@ interface Filters {
 
 /**
  * S1-18 Activos: every component of the catalogue (devices, firmware, systems and programs) with the device under
- * it, the services above it and its CVEs before T. Redoes the asset table of sprint 0 with the layers of S1-6.
+ * it, the services above it and its pending CVEs before T. Redoes the asset table of sprint 0 with the layers of S1-6.
  */
 @Component({
   selector: 'app-assets-page',
@@ -115,7 +115,7 @@ interface Filters {
           </td>
         </ng-container>
         <ng-container matColumnDef="cves">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">CVE</th>
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num" title="CVE pendientes de resolver">CVE</th>
           <td mat-cell *matCellDef="let a" class="num">
             @if (a.cves > 0) {
               <a [routerLink]="['/vulnerabilidades']" [queryParams]="{ componente: a.code }"

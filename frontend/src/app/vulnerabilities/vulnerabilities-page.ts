@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginator, MatPaginatorModule } from '@angular/material/paginator';
@@ -16,6 +17,7 @@ import { catchError, combineLatest, map, of, switchMap, tap } from 'rxjs';
 import { StrategyId } from '../panel/panel-api';
 import { CvssBadge, KevBadge, severity } from '../shared/badges';
 import { CatalogApi, CveRow } from '../shared/catalog-api';
+import { ResolutionBar, ResolutionState, ResolveButton } from '../shared/resolutions';
 import { ScenarioState } from '../shared/scenario-state';
 import { COMPARED, Comparison, StrategyComparison, spread } from '../shared/strategy-comparison';
 
@@ -24,6 +26,8 @@ interface Filters {
   severity: string;
   onlyKev: boolean;
 }
+
+type Status = 'Pendientes' | 'Resueltas' | 'Todas';
 
 const NAMES: Record<StrategyId, string> = {
   S1: 'gravedad, CVSS',
@@ -37,7 +41,8 @@ const NAMES: Record<StrategyId, string> = {
 /**
  * S1-18 Vulnerabilidades: the CVEs of the catalogue published before T with their CVSS, EPSS and KEV on day T, and
  * the place each strategy gives them with its parameters by default, to compare S1 to S6 side by side.
- * Redoes the findings table of sprint 0. ?componente=C0001 shows only the CVEs of that component.
+ * Redoes the findings table of sprint 0. ?componente=C0001 shows only the CVEs of that component. Each CVE can be
+ * marked as resolved (S3-2): it leaves the pending ones and the places are worked out again.
  */
 @Component({
   selector: 'app-vulnerabilities-page',
@@ -45,6 +50,7 @@ const NAMES: Record<StrategyId, string> = {
     DecimalPipe,
     RouterLink,
     MatButtonModule,
+    MatButtonToggleModule,
     MatFormFieldModule,
     MatInputModule,
     MatPaginatorModule,
@@ -55,6 +61,8 @@ const NAMES: Record<StrategyId, string> = {
     MatTableModule,
     CvssBadge,
     KevBadge,
+    ResolutionBar,
+    ResolveButton,
   ],
   template: `
     <h2>Vulnerabilidades de «{{ state.current()?.name ?? state.code() }}»</h2>
@@ -64,6 +72,8 @@ const NAMES: Record<StrategyId, string> = {
       ponen la que más y la que menos. Pulsa una CVE para ver de dónde sale.
     </p>
 
+    <app-resolution-bar />
+
     @if (component(); as c) {
       <p class="filter-note">
         Solo las CVE del componente <b>{{ c }}</b>.
@@ -72,6 +82,12 @@ const NAMES: Record<StrategyId, string> = {
     }
 
     <div class="table-tools">
+      <mat-button-toggle-group [value]="status()" (change)="status.set($event.value)" hideSingleSelectionIndicator
+        aria-label="Estado">
+        @for (s of statuses; track s) {
+          <mat-button-toggle [value]="s">{{ s }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
         <mat-label>Filtrar</mat-label>
         <input matInput (input)="patch({ text: $any($event.target).value })" placeholder="CVE, servicio o fuente del CVSS" />
@@ -91,10 +107,12 @@ const NAMES: Record<StrategyId, string> = {
     </div>
 
     <div class="mat-elevation-z1 table-card">
-      @if (loading() || !comparison()) {
-        <mat-progress-bar mode="indeterminate" />
-      }
+      <mat-progress-bar mode="indeterminate" [style.visibility]="loading() || comparing() ? 'visible' : 'hidden'" />
       <table mat-table [dataSource]="dataSource" matSort matSortActive="S3" matSortDirection="asc">
+        <ng-container matColumnDef="resolved">
+          <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Resuelta</span></th>
+          <td mat-cell *matCellDef="let r"><app-resolve [cve]="r.cve" /></td>
+        </ng-container>
         <ng-container matColumnDef="cve">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>CVE</th>
           <td mat-cell *matCellDef="let r" class="nowrap"><a [routerLink]="['/vulnerabilidades', r.cve]">{{ r.cve }}</a></td>
@@ -176,13 +194,17 @@ export class VulnerabilitiesPage {
   protected readonly state = inject(ScenarioState);
   private readonly api = inject(CatalogApi);
   private readonly comparisons = inject(StrategyComparison);
+  private readonly resolutions = inject(ResolutionState);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly compared = COMPARED;
   protected readonly names = NAMES;
   protected readonly severities = ['Todas', 'Crítica', 'Alta', 'Media', 'Baja', 'sin CVSS'];
-  protected readonly columns = ['cve', 'cvss', 'epss', 'kev', 'published', 'components', 'services', ...COMPARED, 'spread'];
+  protected readonly statuses: Status[] = ['Pendientes', 'Resueltas', 'Todas'];
+  protected readonly columns = [
+    'resolved', 'cve', 'cvss', 'epss', 'kev', 'published', 'components', 'services', ...COMPARED, 'spread',
+  ];
 
   /** ?componente=: only the CVEs of that component */
   protected readonly component = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('componente'))), {
@@ -192,6 +214,8 @@ export class VulnerabilitiesPage {
   protected readonly loading = signal(false);
   protected readonly rows = signal<CveRow[]>([]);
   protected readonly comparison = signal<Comparison | null>(null);
+  protected readonly comparing = signal(false);
+  protected readonly status = signal<Status>('Pendientes');
   protected readonly filters = signal<Filters>({ text: '', severity: 'Todas', onlyKev: false });
 
   protected readonly dataSource = new MatTableDataSource<CveRow>([]);
@@ -214,13 +238,24 @@ export class VulnerabilitiesPage {
         this.loading.set(false);
         this.rows.set(rows);
       });
-    toObservable(this.state.code)
+    // Again when a CVE is resolved or opened again; the places before stay until the new ones arrive
+    let compared: string | null = null;
+    toObservable(computed(() => ({ code: this.state.code(), change: this.resolutions.version() })))
       .pipe(
-        tap(() => this.comparison.set(null)),
-        switchMap((code) => this.comparisons.of(code).pipe(catchError(() => of(null)))),
+        tap(({ code }) => {
+          this.comparing.set(true);
+          if (code !== compared) {
+            this.comparison.set(null);
+          }
+          compared = code;
+        }),
+        switchMap(({ code }) => this.comparisons.of(code).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(),
       )
-      .subscribe((comparison) => this.comparison.set(comparison));
+      .subscribe((comparison) => {
+        this.comparing.set(false);
+        this.comparison.set(comparison);
+      });
 
     effect(() => {
       this.dataSource.sort = this.sort();
@@ -229,7 +264,10 @@ export class VulnerabilitiesPage {
     // Again when the places arrive, so the order by S3 is applied
     effect(() => {
       this.byCve();
-      this.dataSource.data = this.rows();
+      const status = this.status();
+      const resolved = this.resolutions.resolved();
+      this.dataSource.data =
+        status === 'Todas' ? this.rows() : this.rows().filter((r) => resolved.has(r.cve) === (status === 'Resueltas'));
     });
     effect(() => (this.dataSource.filter = JSON.stringify(this.filters())));
   }

@@ -7,6 +7,7 @@ import { catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 
 import { RankedRow, StrategyId } from '../panel/panel-api';
 import { CvssBadge, KevBadge } from '../shared/badges';
+import { ResolutionBar, ResolutionState, ResolveButton } from '../shared/resolutions';
 import { ScenarioState } from '../shared/scenario-state';
 import { COMPARED } from '../shared/strategy-comparison';
 import { DashboardApi, DashboardView } from './dashboard-api';
@@ -18,11 +19,11 @@ const DEFAULT_TARGET_LEVEL = 5;
  * S2-2 Cuadro de mandos (RF-36): for the catalogue of the top bar, the indicators (CVEs in KEV on day T, above the
  * target level of S3 and with the shortest deadline of S5), the first 10 CVEs of all six strategies combined by
  * reciprocal rank fusion, and the first 10 of each one in columns. Each CVE leads to its detail; pointing at one marks
- * it everywhere on the page.
+ * it everywhere on the page. Marking one as resolved works everything out again without it (S3-2).
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [DecimalPipe, RouterLink, MatProgressBarModule, CvssBadge, KevBadge],
+  imports: [DecimalPipe, RouterLink, MatProgressBarModule, CvssBadge, KevBadge, ResolutionBar, ResolveButton],
   template: `
     <h2>Cuadro de mandos de «{{ state.current()?.name ?? state.code() }}»</h2>
     <p class="hint">
@@ -30,40 +31,39 @@ const DEFAULT_TARGET_LEVEL = 5;
       con sus parámetros por defecto, y según las seis a la vez. Pulsa una CVE para ver de dónde sale; al pasar el cursor
       por una se marca en toda la página.
     </p>
-    @if (loading()) {
-      <mat-progress-bar mode="indeterminate" />
-    }
+    <app-resolution-bar />
+    <mat-progress-bar mode="indeterminate" [style.visibility]="loading() ? 'visible' : 'hidden'" />
     @if (error(); as e) {
       <p class="error">{{ e }}</p>
     }
 
     @if (view(); as v) {
       <section class="indicators">
-        <div class="indicator">
+        <div class="indicator" title="CVE del catálogo publicadas antes de T y sin resolver">
           <span class="value">{{ v.indicators.cves }}</span>
-          <span class="label">CVE en el catálogo, publicadas antes de T</span>
+          <span class="label">pendientes</span>
         </div>
-        <div class="indicator" [class.alert]="v.indicators.inKev > 0">
+        <div class="indicator" [class.alert]="v.indicators.inKev > 0" title="CISA sabía el día T que se estaban explotando">
           <span class="value">{{ v.indicators.inKev }}</span>
-          <span class="label">en KEV el día T: CISA sabe que se están explotando</span>
+          <span class="label">en KEV el día T</span>
         </div>
-        <div class="indicator" [class.alert]="v.indicators.aboveTarget > 0">
+        <div class="indicator" [class.alert]="v.indicators.aboveTarget > 0"
+          title="Por encima del nivel de riesgo objetivo en S3 (riesgo MARISMA)">
           <span class="value">{{ v.indicators.aboveTarget }}</span>
-          <span class="label">por encima del nivel de riesgo objetivo en S3 (riesgo MARISMA)</span>
-          <label class="target">
-            Nivel objetivo
-            <input type="range" min="1" max="10" step="1" [value]="targetLevel()"
+          <label class="label">
+            sobre el nivel {{ targetLevel() }} en S3 (riesgo MARISMA)
+            <input type="range" min="1" max="10" step="1" aria-label="Nivel de riesgo objetivo" [value]="targetLevel()"
               (input)="targetLevel.set(+$any($event.target).value)" />
-            <output>{{ targetLevel() }}</output>
           </label>
         </div>
-        <div class="indicator" [class.alert]="v.indicators.withShortestDeadline > 0 && urgentDeadline()">
+        <div class="indicator" [class.alert]="v.indicators.withShortestDeadline > 0 && urgentDeadline()"
+          title="Las que tienen el plazo más corto de S5 (BOD 26-04)">
           <span class="value">{{ v.indicators.withShortestDeadline }}</span>
           <span class="label">
             @if (v.indicators.shortestDeadline; as d) {
-              con el plazo más corto de S5 (BOD 26-04): <b>{{ d }}</b>
+              con plazo de <b>{{ d }}</b> en S5 (BOD 26-04)
             } @else {
-              S5 (BOD 26-04) no da plazo a ninguna CVE
+              con plazo en S5 (BOD 26-04)
             }
           </span>
         </div>
@@ -78,6 +78,7 @@ const DEFAULT_TARGET_LEVEL = 5;
         <table class="combined">
           <thead>
             <tr>
+              <th><span class="cdk-visually-hidden">Resuelta</span></th>
               <th class="num">Puesto</th>
               <th>CVE</th>
               <th class="num" title="Suma de 1 / (60 + puesto) en cada estrategia">RRF</th>
@@ -94,6 +95,7 @@ const DEFAULT_TARGET_LEVEL = 5;
           <tbody>
             @for (r of v.combined; track r.cve) {
               <tr [class.hl]="r.cve === hovered()" (mouseenter)="hovered.set(r.cve)" (mouseleave)="hovered.set(null)">
+                <td class="check"><app-resolve [cve]="r.cve" /></td>
                 <td class="num">{{ r.position }}</td>
                 <td class="nowrap"><a [routerLink]="['/vulnerabilidades', r.cve]">{{ r.cve }}</a></td>
                 <td class="num">{{ r.score | number: '1.4-4' }}</td>
@@ -123,7 +125,7 @@ const DEFAULT_TARGET_LEVEL = 5;
                 </td>
               </tr>
             } @empty {
-              <tr><td [attr.colspan]="10 + strategies.length" class="muted">El catálogo no tiene CVE antes de T.</td></tr>
+              <tr><td [attr.colspan]="9 + strategies.length" class="muted">No queda ninguna CVE pendiente.</td></tr>
             }
           </tbody>
         </table>
@@ -161,22 +163,21 @@ const DEFAULT_TARGET_LEVEL = 5;
   `,
   styles: `
     h3 { margin: 24px 0 4px; }
-    .indicators { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0 8px; }
+    .indicators { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
     .indicator {
-      display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: 8px; background: #fff;
-      border-left: 6px solid #9fb3c8; box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+      display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border-radius: 8px;
+      background: #fff; border-left: 4px solid #9fb3c8; box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
     }
     .indicator.alert { border-left-color: #c0392b; }
-    .indicator .value { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .indicator .label { color: #444; }
-    .target { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; color: #444; }
-    .target input { flex: 1; }
-    .target output { width: 20px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .indicator .value { font-size: 22px; font-weight: 600; }
+    .indicator .label { flex: 1; color: #444; font-size: 13px; line-height: 1.3; }
+    .indicator input { display: block; width: 100%; height: 14px; margin: 2px 0 0; }
     .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgb(0 0 0 / 10%); overflow-x: auto; }
     table.combined { width: 100%; border-collapse: collapse; font-size: 14px; }
     table.combined th, table.combined td { padding: 6px 10px; border-bottom: 1px solid #e6e6e6; text-align: left; }
     table.combined th { background: #f4f6f8; font-weight: 600; }
     table.combined th.num, table.combined td.num { text-align: right; }
+    table.combined td.check { width: 32px; padding: 0 0 0 6px; }
     .in-top { padding: 1px 6px; border-radius: 4px; background: #eef1f4; white-space: nowrap; }
     .in-top.all { background: #fde2e1; font-weight: 600; }
     .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -194,14 +195,17 @@ const DEFAULT_TARGET_LEVEL = 5;
       margin-left: 4px; padding: 0 4px; border: 1px solid #c9a227; border-radius: 4px; color: #8a5a00; font-size: 11px;
     }
     @media (max-width: 1300px) {
-      .indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 800px) {
+      .indicators { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   `,
 })
 export class DashboardPage {
   protected readonly state = inject(ScenarioState);
   private readonly api = inject(DashboardApi);
+  private readonly resolutions = inject(ResolutionState);
 
   protected readonly strategies: StrategyId[] = COMPARED;
   protected readonly names: Record<StrategyId, string> = {
@@ -224,8 +228,14 @@ export class DashboardPage {
   protected readonly urgentDeadline = computed(() => this.view()?.indicators.shortestDeadline?.startsWith('3 días') ?? false);
 
   constructor() {
-    // Again when the catalogue or the target level changes (short wait for the slider)
-    toObservable(computed(() => ({ scenario: this.state.code(), level: this.targetLevel() })))
+    // Again when the catalogue, the target level or a resolved CVE changes (short wait for the slider)
+    toObservable(
+      computed(() => ({
+        scenario: this.state.code(),
+        level: this.targetLevel(),
+        change: this.resolutions.version(),
+      })),
+    )
       .pipe(
         debounceTime(200),
         tap(() => this.loading.set(true)),
