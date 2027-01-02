@@ -20,7 +20,7 @@ public record DashboardView(String scenario, LocalDate referenceDate, int target
 		List<Column> columns, List<CombinedRow> combined) {
 
 	/**
-	 * @param cves                 how many CVEs the catalogue has (published before T)
+	 * @param cves                 how many CVEs of the catalogue are pending (published before T, not resolved)
 	 * @param inKev                how many were in CISA KEV on day T
 	 * @param aboveTarget          how many have an S3 (riesgo MARISMA) level above the target level
 	 * @param shortestDeadline     the most urgent S5 (BOD 26-04) deadline any CVE gets, e.g. "3 días"; null if S5

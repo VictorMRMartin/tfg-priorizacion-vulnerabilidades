@@ -18,6 +18,7 @@ import es.uclm.tfg.priorizacion.control.ControlCoverage;
 import es.uclm.tfg.priorizacion.control.ControlCoverageRepository;
 import es.uclm.tfg.priorizacion.control.ServiceControls;
 import es.uclm.tfg.priorizacion.control.VulnerabilityManagementMode;
+import es.uclm.tfg.priorizacion.resolution.Resolutions;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.BusinessServiceRepository;
 import es.uclm.tfg.priorizacion.scenario.ComponentRepository;
@@ -41,15 +42,17 @@ public class ScenarioQuery {
 	private final ComponentRepository componentRepository;
 	private final FindingRepository findingRepository;
 	private final ControlCoverageRepository coverageRepository;
+	private final Resolutions resolutions;
 
 	public ScenarioQuery(ScenarioRepository scenarioRepository, BusinessServiceRepository serviceRepository,
 			ComponentRepository componentRepository, FindingRepository findingRepository,
-			ControlCoverageRepository coverageRepository) {
+			ControlCoverageRepository coverageRepository, Resolutions resolutions) {
 		this.scenarioRepository = scenarioRepository;
 		this.serviceRepository = serviceRepository;
 		this.componentRepository = componentRepository;
 		this.findingRepository = findingRepository;
 		this.coverageRepository = coverageRepository;
+		this.resolutions = resolutions;
 	}
 
 	@Transactional(readOnly = true)
@@ -115,9 +118,10 @@ public class ScenarioQuery {
 				.collect(toMap(ControlCoverage::getControl, ControlCoverage::getCoverage));
 	}
 
-	/** Component code -> the CVEs found in it. Every finding counts as open: the MVP does not track fixes yet. */
+	/** Component code -> the CVEs found in it and not resolved. */
 	private Map<String, List<Cve>> openCves(Scenario scenario) {
-		return findingRepository.findByComponentScenarioId(scenario.getId()).stream()
+		return resolutions.pending(scenario.getCode(), findingRepository.findByComponentScenarioId(scenario.getId()))
+				.stream()
 				.collect(groupingBy(f -> f.getComponent().getCode(), mapping(Finding::getCve, toList())));
 	}
 

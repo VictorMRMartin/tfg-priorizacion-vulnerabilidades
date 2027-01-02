@@ -34,6 +34,7 @@ import es.uclm.tfg.priorizacion.ranking.Ranking;
 import es.uclm.tfg.priorizacion.ranking.SeverityByEpssStrategy;
 import es.uclm.tfg.priorizacion.ranking.SeverityStrategy;
 import es.uclm.tfg.priorizacion.ranking.SsvcStrategy;
+import es.uclm.tfg.priorizacion.resolution.Resolutions;
 import es.uclm.tfg.priorizacion.risk.MarismaRiskEngine;
 import es.uclm.tfg.priorizacion.risk.RiskParameters;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
@@ -47,7 +48,7 @@ import es.uclm.tfg.priorizacion.vulnerability.FindingRepository;
 import es.uclm.tfg.priorizacion.vulnerability.KevEntryRepository;
 
 /**
- * The order of the CVEs of a scenario (S1-9): reads the findings, their EPSS of day T, KEV and the controls of each
+ * The order of the pending CVEs of a scenario (S1-9; without the resolved ones since S3-2): reads the findings, their EPSS of day T, KEV and the controls of each
  * service, and ranks them with the strategy asked for, or with several at once for the dashboard (S2-2). In a
  * read-only transaction, so the lazy links (service ->
  * components -> the layers under them) can be followed.
@@ -62,16 +63,18 @@ public class RankingQuery {
 	private final EpssScoreRepository epssRepository;
 	private final KevEntryRepository kevRepository;
 	private final ControlCoverageRepository coverageRepository;
+	private final Resolutions resolutions;
 
 	public RankingQuery(ScenarioRepository scenarioRepository, BusinessServiceRepository serviceRepository,
 			FindingRepository findingRepository, EpssScoreRepository epssRepository, KevEntryRepository kevRepository,
-			ControlCoverageRepository coverageRepository) {
+			ControlCoverageRepository coverageRepository, Resolutions resolutions) {
 		this.scenarioRepository = scenarioRepository;
 		this.serviceRepository = serviceRepository;
 		this.findingRepository = findingRepository;
 		this.epssRepository = epssRepository;
 		this.kevRepository = kevRepository;
 		this.coverageRepository = coverageRepository;
+		this.resolutions = resolutions;
 	}
 
 	/**
@@ -98,7 +101,8 @@ public class RankingQuery {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No reference date: give one with date=");
 		}
 		List<BusinessService> services = serviceRepository.findByScenarioCodeOrderByCode(scenarioCode);
-		List<Finding> findings = findingRepository.findByComponentScenarioId(scenario.getId());
+		List<Finding> findings = resolutions.pending(scenarioCode,
+				findingRepository.findByComponentScenarioId(scenario.getId()));
 		Set<String> cveIds = findings.stream().map(f -> f.getCve().getId()).collect(Collectors.toSet());
 
 		List<Candidate> candidates = Candidates.of(services, findings,
@@ -125,7 +129,7 @@ public class RankingQuery {
 	 * behind them, to combine the orders.
 	 *
 	 * @param referenceDate day T
-	 * @param candidates    the CVEs published before T
+	 * @param candidates    the pending CVEs published before T
 	 * @param views         one per strategy, in the order asked for
 	 * @param orders        the same, as the ranking package gives them
 	 */

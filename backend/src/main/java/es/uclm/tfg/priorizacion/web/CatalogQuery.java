@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import es.uclm.tfg.priorizacion.ranking.Candidates;
+import es.uclm.tfg.priorizacion.resolution.Resolutions;
 import es.uclm.tfg.priorizacion.scenario.BusinessService;
 import es.uclm.tfg.priorizacion.scenario.BusinessServiceRepository;
 import es.uclm.tfg.priorizacion.scenario.Component;
@@ -56,16 +57,18 @@ public class CatalogQuery {
 	private final FindingRepository findingRepository;
 	private final EpssScoreRepository epssRepository;
 	private final KevEntryRepository kevRepository;
+	private final Resolutions resolutions;
 
 	public CatalogQuery(ScenarioRepository scenarioRepository, BusinessServiceRepository serviceRepository,
 			ComponentRepository componentRepository, FindingRepository findingRepository,
-			EpssScoreRepository epssRepository, KevEntryRepository kevRepository) {
+			EpssScoreRepository epssRepository, KevEntryRepository kevRepository, Resolutions resolutions) {
 		this.scenarioRepository = scenarioRepository;
 		this.serviceRepository = serviceRepository;
 		this.componentRepository = componentRepository;
 		this.findingRepository = findingRepository;
 		this.epssRepository = epssRepository;
 		this.kevRepository = kevRepository;
+		this.resolutions = resolutions;
 	}
 
 	/** Every catalogue, by its code, with how many services, components, CVEs and findings it has. */
@@ -83,14 +86,16 @@ public class CatalogQuery {
 	}
 
 	/**
-	 * The components of a catalogue, by their code, each with its device, its services and its CVEs before T.
+	 * The components of a catalogue, by their code, each with its device, its services and its pending CVEs
+	 * before T.
 	 * @throws ResponseStatusException 404 if the catalogue does not exist, 400 if it has no day T
 	 */
 	public List<InventoryView> inventory(String scenarioCode) {
 		Scenario scenario = requireScenario(scenarioCode);
 		LocalDate t = referenceDate(scenario);
 		Map<BusinessService, ComponentSet> layers = layers(serviceRepository.findByScenarioCodeOrderByCode(scenarioCode));
-		List<Finding> findings = publishedBefore(findingRepository.findByComponentScenarioId(scenario.getId()), t);
+		List<Finding> findings = publishedBefore(resolutions.pending(scenarioCode,
+				findingRepository.findByComponentScenarioId(scenario.getId())), t);
 		Map<String, LocalDate> inKevSince = inKevSince(findings);
 		Map<Long, List<Cve>> cvesByComponent = findings.stream()
 				.collect(groupingBy(f -> f.getComponent().getId(), mapping(Finding::getCve, toList())));
